@@ -1,16 +1,18 @@
 import { useEffect, useRef } from 'react';
 
 /*
- * A assinatura (marca do site), desenhada com o Codex a partir de um rabisco
- * do Bruno: um B, um A e a pincelada que corta os dois e volta no sublinhado.
- * Dois traços, na ordem em que a mão desenha. O traço não escala com o
- * desenho (`non-scaling-stroke`): fica com a mesma espessura em qualquer
- * tamanho, nítido no cabeçalho e leve quando grande.
+ * A assinatura (marca do site), decalcada do rabisco do Bruno: o B, o A, a
+ * barra do A que vira um laço comprido e volta como sublinhado. Quatro
+ * traços, na ordem da mão. O traço não escala com o desenho
+ * (`non-scaling-stroke`): fica com a mesma espessura em qualquer tamanho,
+ * nítido no cabeçalho e leve quando grande.
  */
 
 export const SIGNATURE_PATHS = [
-  'M 30 111 C 34 84 37 45 43 15 C 58 6 95 16 101 35 C 106 48 94 54 76 53 C 65 52 59 48 62 46 C 67 42 84 48 93 53 C 108 59 114 70 113 78 C 114 98 85 104 55 105',
-  'M 112 109 C 119 75 133 39 151 15 C 161 37 160 66 168 94 C 177 99 181 89 173 78 C 162 69 144 65 128 65 C 161 61 220 51 269 48 C 291 47 289 62 273 74 C 249 92 166 93 114 103 C 98 107 96 114 110 115 C 150 120 209 121 255 113'
+  'M 132 385 C 140 300 152 200 165 135 C 200 122 280 135 312 170 C 332 195 318 222 285 225 C 255 228 215 225 214 216 C 213 206 245 212 285 230 C 335 252 360 300 335 335 C 310 365 245 372 198 370',
+  'M 345 380 C 370 290 410 190 445 138 C 462 200 478 280 492 342',
+  'M 388 266 C 445 262 500 285 512 342',
+  'M 470 256 C 560 240 680 222 760 222 C 805 222 800 262 760 282 C 680 320 480 345 350 362 C 300 370 300 395 360 402 C 470 412 620 400 715 390'
 ];
 
 export default function Signature({
@@ -34,7 +36,7 @@ export default function Signature({
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const paths = Array.from(el.querySelectorAll('path'));
     // O comprimento em px de tela (com non-scaling-stroke o dash é medido na tela).
-    const scale = el.getBoundingClientRect().width / 294;
+    const scale = el.getBoundingClientRect().width / 690;
     const lengths = paths.map((p) => p.getTotalLength() * scale + 2);
     paths.forEach((p, i) => {
       p.style.strokeDasharray = `${lengths[i]}`;
@@ -61,7 +63,7 @@ export default function Signature({
   return (
     <svg
       ref={svg}
-      viewBox="0 0 294 124"
+      viewBox="120 120 690 295"
       fill="none"
       stroke="currentColor"
       strokeLinecap="round"
