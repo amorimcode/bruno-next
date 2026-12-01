@@ -60,11 +60,13 @@ function macTabs(locale: 'en' | 'pt') {
       embed: false
     },
     {
-      title: 'FloatTube',
-      host: 'floattube.vercel.app',
-      url: 'https://floattube.vercel.app',
-      icon: '/projects/shots/floattube-icon.png',
-      poster: '/projects/shots/floattube-1.png'
+      // O site do QWIP. Também não deixa ser embutido: print + clique abre.
+      title: 'Postolink',
+      host: 'postolink.com.br',
+      url: 'https://postolink.com.br',
+      icon: '/devices/postolink-icon.png',
+      poster: '/devices/postolink.webp',
+      embed: false
     },
     {
       title: "Don't Idle",
