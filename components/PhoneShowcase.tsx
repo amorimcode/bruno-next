@@ -163,7 +163,7 @@ export default function PhoneShowcase({
       <div className="mx-auto grid w-full max-w-wrap items-center gap-14 px-6 py-24 sm:py-32 lg:grid-cols-12">
         <div className="lg:col-span-6">
           {head}
-          <ul className="mt-10 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-10 hidden gap-2 sm:grid-cols-2 lg:grid">
             {apps.map((app, i) => (
               <li key={app.key}>
                 <button

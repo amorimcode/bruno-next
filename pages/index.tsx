@@ -4,11 +4,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 
-const Console3D = dynamic(() => import('../components/Console3D'), {
-  ssr: false,
-  loading: () => null
-});
-
 const WebMac = dynamic(() => import('../components/WebMac'), {
   ssr: false,
   loading: () => <div className="h-[420svh]" />
@@ -20,7 +15,7 @@ import Container from '../components/Container';
 import Counter from '../components/Counter';
 import Headline from '../components/Headline';
 import Magnetic from '../components/Magnetic';
-import ProjectCard from '../components/ProjectCard';
+import CaseGrid from '../components/CaseGrid';
 import Reveal from '../components/Reveal';
 import ui from '../lib/i18n';
 import projects, { shippedApps, shippedElsewhere } from '../lib/projects';
@@ -42,6 +37,23 @@ function macTabs(locale: 'en' | 'pt') {
       url: `https://web.fisiomais.app/calendar?demo=1&lang=${locale}`,
       icon: '/projects/shots/fisiomais-icon.png',
       poster: '/devices/fisiomais-web.webp'
+    },
+    {
+      title: 'OpenXpace AI',
+      host: 'openxpace.ai',
+      url: 'https://openxpace.ai',
+      icon: '/devices/openxpace-icon.svg',
+      poster: '/devices/openxpace.webp'
+    },
+    {
+      // O site do MaisMei não deixa ser embutido (frame-ancestors): fica o
+      // print, e o clique abre o site.
+      title: 'MaisMei',
+      host: 'maismei.com.br',
+      url: 'https://www.maismei.com.br',
+      icon: '/projects/shots/maismei-icon.png',
+      poster: '/devices/maismei.webp',
+      embed: false
     },
     {
       title: 'FloatTube',
@@ -251,90 +263,10 @@ export default function Home({ personal, company, apps, phoneApps }: Props) {
         }}
       />
 
-      {/* Playground 3D: unidade de estúdio com botões que giram de verdade */}
-      <section id="playground" className="relative overflow-hidden border-b border-line">
-        <div className="mx-auto w-full max-w-wrap px-6 pt-20 sm:pt-28">
-          <Reveal
-            as="p"
-            y={14}
-            className="font-mono text-[11px] uppercase tracking-[0.26em] text-accent"
-          >
-            {ui.playground.eyebrow[locale]}
-          </Reveal>
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-            <Headline
-              onScroll
-              className="font-display text-3xl tracking-tight sm:text-5xl"
-            >
-              {ui.playground.title[locale]}
-            </Headline>
-            <Reveal as="p" y={16} className="max-w-sm text-sm leading-6 text-muted">
-              {ui.playground.lede[locale]}
-            </Reveal>
-          </div>
-        </div>
-
-        <div className="relative mx-auto h-[420px] w-full max-w-wrap sm:h-[560px]">
-          <Console3D />
-          <span className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full border border-line bg-surface/80 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.22em] text-muted backdrop-blur">
-            ↕ {ui.playground.hint[locale]}
-          </span>
-        </div>
-      </section>
-
-      {/* Own products */}
-      <section className="mx-auto w-full max-w-wrap px-6 pt-20 sm:pt-28">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <Headline
-            onScroll
-            className="font-display text-3xl tracking-tight sm:text-5xl"
-          >
-            {ui.sections.ownProducts[locale]}
-          </Headline>
-          <Reveal as="p" y={16} className="max-w-sm text-sm leading-6 text-muted">
-            {ui.sections.ownProductsHint[locale]}
-          </Reveal>
-        </div>
-
-        <div className="mt-14 space-y-20 sm:mt-20 sm:space-y-28">
-          {personal.map((project, index) => (
-            <ProjectCard
-              key={project.slug}
-              project={project}
-              index={index}
-              readCaseLabel={ui.sections.readCase[locale]}
-              priority={index === 0}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* Company work */}
-      <section className="mx-auto w-full max-w-wrap px-6 pt-24 sm:pt-32">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <Headline
-            onScroll
-            className="font-display text-3xl tracking-tight sm:text-5xl"
-          >
-            {ui.sections.companyWork[locale]}
-          </Headline>
-          <Reveal as="p" y={16} className="max-w-sm text-sm leading-6 text-muted">
-            {ui.sections.companyWorkHint[locale]}
-          </Reveal>
-        </div>
-
-        <div className="mt-14 space-y-20 sm:mt-20 sm:space-y-28">
-          {company.map((project, index) => (
-            <ProjectCard
-              key={project.slug}
-              project={project}
-              index={index}
-              readCaseLabel={ui.sections.readCase[locale]}
-            />
-          ))}
-        </div>
-
-        <Reveal className="mt-16 text-center" y={16}>
+      {/* Cases: produtos próprios e trabalho em empresa numa grade só */}
+      <section id="cases" className="mx-auto w-full max-w-wrap px-6 pt-24 sm:pt-32">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          {sectionHead(ui.cases.eyebrow[locale], ui.cases.title[locale], ui.cases.lede[locale])}
           <Magnetic>
             <Link
               href="/projects"
@@ -343,23 +275,38 @@ export default function Home({ personal, company, apps, phoneApps }: Props) {
               {ui.sections.allProjects[locale]} →
             </Link>
           </Magnetic>
-        </Reveal>
+        </div>
+        <div className="mt-12">
+          <CaseGrid
+            projects={[...personal, ...company]}
+            labels={{
+              all: ui.cases.all[locale],
+              personal: ui.cases.personal[locale],
+              company: ui.cases.company[locale],
+              own: ui.cases.own[locale],
+              readCase: ui.sections.readCase[locale]
+            }}
+          />
+        </div>
       </section>
 
       {/* Principles — taste made explicit */}
       <section className="mx-auto w-full max-w-wrap px-6 pt-24 sm:pt-32">
+        <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-accent">
+          {ui.chapters.principles[locale]}
+        </p>
         <Headline
           onScroll
-          className="font-display text-3xl tracking-tight sm:text-5xl"
+          className="mt-5 font-display text-3xl tracking-tight sm:text-5xl"
         >
           {ui.sections.principles[locale]}
         </Headline>
         <Reveal
           stagger={0.1}
-          className="mt-12 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2"
+          className="mt-12 grid gap-5 sm:grid-cols-2"
         >
           {ui.principles.map((principle, i) => (
-            <div key={i} className="bg-surface p-8 sm:p-10">
+            <div key={i} className="rounded-[32px] border border-line bg-surface p-8 sm:p-10">
               <span className="font-mono text-[11px] tracking-[0.22em] text-accent">
                 {String(i + 1).padStart(2, '0')}
               </span>
@@ -377,12 +324,17 @@ export default function Home({ personal, company, apps, phoneApps }: Props) {
       {/* Experience */}
       <section className="mx-auto w-full max-w-wrap px-6 py-24 sm:py-32">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <Headline
-            onScroll
-            className="font-display text-3xl tracking-tight sm:text-5xl"
-          >
-            {ui.sections.experience[locale]}
-          </Headline>
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-accent">
+              {ui.chapters.experience[locale]}
+            </p>
+            <Headline
+              onScroll
+              className="mt-5 font-display text-3xl tracking-tight sm:text-5xl"
+            >
+              {ui.sections.experience[locale]}
+            </Headline>
+          </div>
           <Reveal as="p" y={14}>
             <Link
               href="/about"

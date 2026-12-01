@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { ScrollTrigger } from '../lib/gsap';
 import type { MacStage } from './mac-stage';
 
 /*
@@ -20,6 +21,8 @@ export type MacTab = {
   url: string;
   icon: string;
   poster: string;
+  /** false = o site não deixa ser embutido (frame-ancestors): a tela mostra o print e o clique abre o site. */
+  embed?: boolean;
 };
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -89,10 +92,27 @@ export default function WebMac({
     const f = frames.current[i];
     if (near.current && f && !f.getAttribute('src')) f.src = tabs[i].url;
   };
-  useEffect(() => ensureLoaded(active));
+  // Fora do modo de uso os iframes ficam `inert`: assim nenhum site embutido
+  // consegue pegar o foco sozinho (o que faria a página pular até ele).
+  const syncInert = () => {
+    frames.current.forEach((f) => f?.toggleAttribute('inert', !liveRef.current));
+  };
+  // A seção entra depois do primeiro render (import dinâmico): os gatilhos de
+  // rolagem do resto da página precisam ser recalculados com a altura final.
+  useEffect(() => {
+    if (mode === 'pending') return;
+    const id = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(id);
+  }, [mode]);
+
+  useEffect(() => {
+    ensureLoaded(active);
+    syncInert();
+  });
 
   useEffect(() => {
     liveRef.current = live;
+    syncInert();
     const el = screenRef.current;
     if (el) el.style.pointerEvents = live ? 'auto' : 'none';
     if (live) frames.current[active]?.focus();
@@ -232,15 +252,17 @@ export default function WebMac({
                 <div
                   key={t.url}
                   className="absolute inset-0"
-                  style={{ visibility: i === active ? 'visible' : 'hidden' }}
+                  // 'inherit', e não 'visible': senão a aba ativa aparece mesmo com a tela escondida.
+                  style={{ visibility: i === active ? 'inherit' : 'hidden' }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={t.poster}
                     alt=""
                     className="absolute inset-0 h-full w-full object-cover object-top"
-                    style={{ opacity: loaded[i] ? 0 : 1, transition: 'opacity .4s' }}
+                    style={{ opacity: loaded[i] && t.embed !== false ? 0 : 1, transition: 'opacity .4s' }}
                   />
+                  {t.embed === false ? null : (
                   <iframe
                     ref={(f) => {
                       frames.current[i] = f;
@@ -252,6 +274,7 @@ export default function WebMac({
                     }}
                     className="absolute inset-0 h-full w-full border-0 bg-transparent"
                   />
+                  )}
                 </div>
               ))}
             </div>
@@ -272,21 +295,21 @@ export default function WebMac({
           ref={tryRef}
           type="button"
           onClick={() =>
-            touch ? window.open(tab.url, '_blank', 'noopener') : setLive(true)
+            touch || tab.embed === false ? window.open(tab.url, '_blank', 'noopener') : setLive(true)
           }
           className="group absolute left-0 top-0 z-10 cursor-pointer"
           style={{ visibility: 'hidden' }}
-          aria-label={touch ? labels.openTab : labels.tryIt}
+          aria-label={touch || tab.embed === false ? labels.openTab : labels.tryIt}
         >
           <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-black/75 px-5 py-2.5 text-[15px] font-semibold text-white opacity-0 shadow-2xl backdrop-blur-xl transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
-            {touch ? labels.openTab : labels.tryIt}
+            {touch || tab.embed === false ? labels.openTab : labels.tryIt}
           </span>
         </button>
         {live ? (
           <button
             type="button"
             onClick={() => setLive(false)}
-            className="absolute right-4 top-[calc(64px+12px)] z-20 rounded-full border border-line bg-surface/90 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-ink shadow-xl backdrop-blur-xl"
+            className="absolute right-4 top-[calc(64px+12px)] z-20 rounded-full border border-line bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-ink shadow-xl backdrop-blur-xl"
           >
             {labels.exit}
           </button>
@@ -297,13 +320,13 @@ export default function WebMac({
           className="absolute bottom-5 left-1/2 z-20 flex w-max max-w-[94vw] items-center gap-2 opacity-0"
           style={{ visibility: live ? 'hidden' : 'visible' }}
         >
-          <div className="flex items-center gap-1 rounded-full border border-line bg-surface/85 p-1 shadow-xl backdrop-blur-xl">
+          <div className="flex max-w-[94vw] items-center gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1 shadow-xl backdrop-blur-xl [scrollbar-width:none]">
             {tabs.map((t, i) => (
               <button
                 key={t.url}
                 type="button"
                 onClick={() => setActive(i)}
-                className={`flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium transition-colors sm:px-4 ${
+                className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium transition-colors sm:px-4 ${
                   i === active ? 'bg-ink text-bg' : 'text-muted hover:text-ink'
                 }`}
               >

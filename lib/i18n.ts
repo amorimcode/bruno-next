@@ -33,11 +33,11 @@ const ui = {
   },
   devices: {
     mac: {
-      eyebrow: { en: 'Web · live, not a screenshot', pt: 'Web · ao vivo, não é print' },
+      eyebrow: { en: '01 — Web · live, not a screenshot', pt: '01 — Web · ao vivo, não é print' },
       title: { en: 'The web apps, running on the Mac.', pt: 'Os apps web, rodando no Mac.' },
       lede: {
-        en: 'Keep scrolling: the MacBook opens and the screen is the real thing — the Fisio+ web app in demo mode and the sites of my Mac apps, one per Safari tab. Click the screen to use them right here.',
-        pt: 'Continue rolando: o MacBook abre e a tela é de verdade — o Fisio+ Web em modo demonstração e os sites dos meus apps de Mac, um por aba do Safari. Clique na tela para usar aqui mesmo.'
+        en: 'Keep scrolling: the MacBook opens and the screen is the real thing, one site per Safari tab — the Fisio+ web app in demo mode, OpenXpace AI where I work today, MaisMei and the sites of my Mac apps. Click the screen to use them right here.',
+        pt: 'Continue rolando: o MacBook abre e a tela é de verdade, um site por aba do Safari — o Fisio+ Web em modo demonstração, a OpenXpace AI, onde trabalho hoje, o MaisMei e os sites dos meus apps de Mac. Clique na tela para usar aqui mesmo.'
       },
       tryIt: { en: 'Click to use it here', pt: 'Clique para usar aqui' },
       exit: { en: 'Exit screen', pt: 'Sair da tela' },
@@ -45,7 +45,7 @@ const ui = {
       newTab: { en: 'Open site', pt: 'Abrir site' }
     },
     phone: {
-      eyebrow: { en: 'iOS · Android', pt: 'iOS · Android' },
+      eyebrow: { en: '02 — Mobile · iOS & Android', pt: '02 — Mobile · iOS e Android' },
       title: { en: 'Open the apps.', pt: 'Abra os apps.' },
       lede: {
         en: 'This home screen is made of apps I built and shipped — my own products and the ones I worked on inside product teams. Tap an icon to open its page, swipe through the store screenshots, and swipe up on the bar to go home.',
@@ -62,6 +62,22 @@ const ui = {
       search: { en: 'Search', pt: 'Buscar' },
       about: { en: 'Contact', pt: 'Contato' }
     }
+  },
+  cases: {
+    eyebrow: { en: '03 — Cases', pt: '03 — Cases' },
+    title: { en: 'Every app has a story.', pt: 'Cada app tem uma história.' },
+    lede: {
+      en: 'The decisions behind each product — what I built, why it was built that way and what shipped. My own products and the work I did inside product teams.',
+      pt: 'As decisões por trás de cada produto — o que eu construí, por que foi assim e o que foi para o ar. Produtos meus e o que fiz dentro de times de produto.'
+    },
+    all: { en: 'All', pt: 'Todos' },
+    personal: { en: 'Own products', pt: 'Produtos próprios' },
+    company: { en: 'Company work', pt: 'Em empresas' },
+    own: { en: 'Own product', pt: 'Produto próprio' }
+  },
+  chapters: {
+    principles: { en: '04 — Principles', pt: '04 — Princípios' },
+    experience: { en: '05 — Experience', pt: '05 — Experiência' }
   },
   playground: {
     eyebrow: { en: 'Real-time 3D · WebGL', pt: '3D em tempo real · WebGL' },
