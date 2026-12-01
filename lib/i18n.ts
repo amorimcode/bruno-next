@@ -338,8 +338,8 @@ const ui = {
   home: {
     role: { en: 'Software engineer · Campinas, Brazil', pt: 'Engenheiro de software · Campinas' },
     title: {
-      en: 'I build apps for iPhone, Android and the web, and I take them all the way to the store.',
-      pt: 'Eu construo apps para iPhone, Android e web, e levo cada um até a loja.'
+      en: 'I build the apps that live in people’s pockets.',
+      pt: 'Eu construo os apps que moram no bolso das pessoas.'
     },
     intro: {
       en: 'Front-end engineer at OpenXpace AI. Before that, b.Uni, MaisMei and a white-label platform behind 40+ banks. After hours I make my own products, designed and built end to end.',

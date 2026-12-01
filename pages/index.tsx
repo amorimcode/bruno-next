@@ -134,7 +134,8 @@ export default function Home({ fanApps, phoneApps, work }: Props) {
               <>
                 {title.lead}
                 <AppsWord word={title.word} apps={fanApps} onOpenChange={setFanOpen} />
-                {title.tail}
+                {/* The second half in muted ink: the sentence leans on "apps". */}
+                <span className="text-muted">{title.tail}</span>
               </>
             ) : (
               home.title[locale]
