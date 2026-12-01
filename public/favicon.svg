@@ -1,7 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="110 45 710 444">
-  <style>path{stroke:#161615}@media (prefers-color-scheme:dark){path{stroke:#ededea}}</style>
-  <g fill="none" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 130 390 C 146 312 164 220 182 134 C 228 116 300 124 304 166 C 307 200 272 216 240 218 C 222 219 212 214 217 207 C 223 200 250 206 272 216 C 330 238 366 282 352 324 C 338 364 270 382 208 378 C 182 376 160 368 152 358"/>
-    <path d="M 346 386 C 380 300 426 206 470 132 C 478 196 488 272 500 346 C 474 306 428 266 372 240 C 476 228 642 208 758 206 C 806 205 808 246 764 268 C 690 306 500 340 352 360 C 302 368 296 396 358 404 C 470 414 620 404 720 392"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 -8 120 120">
+  <style>g{stroke:#161615}@media (prefers-color-scheme:dark){g{stroke:#ededea}}</style>
+  <g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M 12 86 V 14 H 32 A 17 17 0 0 1 32 48 H 12"/><path d="M 12 48 H 36 A 19 19 0 0 1 36 86 H 12"/><path d="M 64 86 L 86 14 L 108 86"/><path d="M 60 41 H 114"/></g>
 </svg>

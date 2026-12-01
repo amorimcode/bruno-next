@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 
 import ui from '../lib/i18n';
-import Signature from './Signature';
+import Logo from './Logo';
 import { pickLocale } from '../lib/types';
 
 const EMAIL = 'me@brunoamorim.dev';
@@ -22,7 +22,7 @@ export default function Footer() {
     <footer className="border-t border-line">
       <div className="mx-auto w-full max-w-wrap px-6 pb-10 pt-20 sm:pt-28">
         <div className="max-w-xl">
-          <Signature draw className="mb-10 h-16 w-auto sm:h-20" stroke={1.8} />
+          <Logo draw className="mb-10 h-12 w-auto sm:h-14" />
           <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] sm:text-[34px]">
             {home.contactTitle[locale]}
           </h2>

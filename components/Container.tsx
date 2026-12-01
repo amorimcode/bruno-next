@@ -7,7 +7,7 @@ import { useTheme } from 'next-themes';
 import ui from '../lib/i18n';
 import { pickLocale } from '../lib/types';
 import Footer from './Footer';
-import Signature from './Signature';
+import Logo from './Logo';
 
 function NavItem({
   href,
@@ -149,7 +149,7 @@ export default function Container({ children, ...customMeta }: ContainerProps) {
             {ui.nav.skip[locale]}
           </a>
           <Link href="/" aria-label="Bruno Amorim" className="-my-1 flex items-center py-1 transition-opacity duration-150 hover:opacity-70">
-            <Signature className="h-8 w-auto" stroke={1.5} />
+            <Logo className="h-6 w-auto" />
           </Link>
           <nav className="flex items-center gap-4 text-[14px] sm:gap-7">
             <NavItem href="/projects" text={ui.nav.projects[locale]} />
