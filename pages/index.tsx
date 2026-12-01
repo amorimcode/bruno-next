@@ -3,11 +3,13 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useState } from 'react';
 
+import AppsWord, { FanApp } from '../components/AppsWord';
 import Container from '../components/Container';
 import PhoneShowcase, { PhoneApp } from '../components/PhoneShowcase';
 import ui from '../lib/i18n';
-import projects, { shippedElsewhere } from '../lib/projects';
+import projects, { shippedApps, shippedElsewhere } from '../lib/projects';
 import { pickLocale } from '../lib/types';
 
 // O Mac (three.js) entra sob demanda; o espaço do trilho já fica reservado.
@@ -28,6 +30,7 @@ type WorkRow = {
 };
 
 type Props = {
+  fanApps: FanApp[];
   phoneApps: PhoneApp[];
   work: WorkRow[];
 };
@@ -60,11 +63,11 @@ function macTabs(locale: 'en' | 'pt') {
       embed: false
     },
     {
-      // O site do QWIP. Também não deixa ser embutido: print + clique abre.
+      // O Postolink. Também não deixa ser embutido: print + clique abre.
       title: 'Postolink',
       host: 'postolink.com.br',
       url: 'https://postolink.com.br',
-      icon: '/devices/postolink-icon.png',
+      icon: '/projects/shots/postolink-icon.png',
       poster: '/devices/postolink.webp',
       embed: false
     },
@@ -78,6 +81,12 @@ function macTabs(locale: 'en' | 'pt') {
   ];
 }
 
+/** Splits the title around the word "apps", which carries the icon fan. */
+function splitApps(sentence: string) {
+  const m = sentence.match(/^(.*?)\b(apps)\b(.*)$/);
+  return m ? { lead: m[1], word: m[2], tail: m[3] } : null;
+}
+
 function SectionHead({ title, lede, center }: { title: string; lede?: string; center?: boolean }) {
   return (
     <div className={center ? 'mx-auto max-w-xl text-center' : 'max-w-xl'}>
@@ -87,8 +96,10 @@ function SectionHead({ title, lede, center }: { title: string; lede?: string; ce
   );
 }
 
-export default function Home({ phoneApps, work }: Props) {
+export default function Home({ fanApps, phoneApps, work }: Props) {
   const locale = pickLocale(useRouter().locale);
+  const [fanOpen, setFanOpen] = useState(false);
+  const title = splitApps(ui.home.title[locale]);
   const home = ui.home;
   const phone = ui.devices.phone;
   const mac = ui.devices.mac;
@@ -98,7 +109,10 @@ export default function Home({ phoneApps, work }: Props) {
       {/* Topo */}
       <section className="mx-auto w-full max-w-wrap px-6 pb-24 pt-16 sm:pb-32 sm:pt-24">
         <div className="max-w-[40rem]">
-          <div className="rise flex items-center gap-3" style={{ ['--d' as string]: '0s' }}>
+          <div
+            className="rise flex items-center gap-3 transition-opacity duration-300"
+            style={{ ['--d' as string]: '0s', opacity: fanOpen ? 0.3 : 1 }}
+          >
             <Image
               src="/bruno.jpg"
               alt=""
@@ -116,7 +130,15 @@ export default function Home({ phoneApps, work }: Props) {
             className="rise mt-8 text-[34px] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[52px]"
             style={{ ['--d' as string]: '0.08s' }}
           >
-            {home.title[locale]}
+            {title ? (
+              <>
+                {title.lead}
+                <AppsWord word={title.word} apps={fanApps} onOpenChange={setFanOpen} />
+                {title.tail}
+              </>
+            ) : (
+              home.title[locale]
+            )}
           </h1>
           <p
             className="rise mt-6 max-w-[34rem] text-[16px] leading-7 text-muted sm:text-[17px] sm:leading-8"
@@ -273,6 +295,7 @@ export const getStaticProps: GetStaticProps<Props> = async ({ locale }) => {
   const featured = projects.filter((p) => p.featured);
   return {
     props: {
+      fanApps: shippedApps,
       work: featured.map((p) => ({
         slug: p.slug,
         title: p.title,

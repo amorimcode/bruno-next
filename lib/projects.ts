@@ -836,6 +836,96 @@ const projects: Project[] = [
     featured: true
   },
   {
+    slug: 'postolink',
+    kind: 'personal',
+    title: 'Postolink',
+    tagline: {
+      en: 'A gas station’s till, reconciled from a photo.',
+      pt: 'O caixa do posto conferido pela foto.'
+    },
+    company: 'Postolink · own product',
+    role: {
+      en: 'Founder & engineer — app, web, backend and AI',
+      pt: 'Fundador & engenheiro — app, web, backend e IA'
+    },
+    period: { en: '2026 – Present', pt: '2026 – Atual' },
+    platforms: ['iOS', 'Web'],
+    summary: {
+      en: 'Whoever closes the till photographs the POS tape, the card-machine slips, the Pix summary and the safe receipts. AI reads every value to the cent, Postolink pulls the shift’s sales from the station’s ERP and says right away whether the till balanced, or how much was short or over.',
+      pt: 'Quem fecha o caixa fotografa a fita do PDV, as filipetas das maquininhas, o resumo do Pix e os comprovantes do cofre. A IA lê cada valor até o centavo, o Postolink busca as vendas do turno no ERP do posto e mostra na hora se o caixa bateu, ou quanto faltou ou sobrou.'
+    },
+    context: {
+      en: 'Closing a gas station till still means a calculator, a spreadsheet and, often, waiting until the next day to find out it didn’t add up. Postolink grew out of QWIP, my financial SaaS for stations: the owners already had the numbers on the phone, what they lacked was the shift-by-shift check. Now the attendant takes the photos and the manager and the owner see every till of the network, from any device.',
+      pt: 'Fechar o caixa de um posto ainda é calculadora, planilha e, muitas vezes, esperar o dia seguinte para descobrir que não bateu. O Postolink nasceu do QWIP, meu SaaS financeiro para postos: os donos já tinham os números no celular, faltava a conferência turno a turno. Agora o frentista tira as fotos e o gerente e o dono veem cada caixa da rede, de qualquer aparelho.'
+    },
+    decisions: [
+      {
+        title: {
+          en: 'Nobody types a value',
+          pt: 'Ninguém digita valor'
+        },
+        body: {
+          en: 'Typing is where a till goes wrong. The only input is the photo: the AI reads the tape, each machine’s slip by brand (credit and debit), the Pix summary and the safe envelopes, and the sales come straight from the ERP.',
+          pt: 'Digitar é onde o caixa erra. A única entrada é a foto: a IA lê a fita, a filipeta de cada maquininha por bandeira (crédito e débito), o resumo do Pix e os envelopes do cofre, e as vendas vêm direto do ERP.'
+        }
+      },
+      {
+        title: {
+          en: 'When in doubt, it goes to review',
+          pt: 'Na dúvida, vai para conferir'
+        },
+        body: {
+          en: 'A misread number can’t turn into a shortage charged to an attendant. Any reading the model isn’t sure of is flagged for a person, never counted as a difference. The AI checks; the manager decides.',
+          pt: 'Um número mal lido não pode virar falta cobrada de um frentista. Toda leitura em que o modelo não tem certeza vai para uma pessoa conferir, nunca entra como diferença. A IA confere, quem decide é o gerente.'
+        }
+      },
+      {
+        title: {
+          en: 'The safe closes the loop',
+          pt: 'O cofre fecha a conta'
+        },
+        body: {
+          en: 'Safe envelopes are added to the till, and a sangria that left the POS and never reached the safe is flagged. That’s the difference owners actually lose money on.',
+          pt: 'Os envelopes do cofre entram na conta do caixa, e a sangria que saiu do PDV e não chegou ao cofre aparece marcada. É nessa diferença que o dono perde dinheiro de verdade.'
+        }
+      },
+      {
+        title: {
+          en: 'One TypeScript stack, one engineer',
+          pt: 'Uma stack TypeScript, um engenheiro'
+        },
+        body: {
+          en: 'Expo app with native iOS components, a Next.js site and web app, NestJS + TypeORM on the backend and the AI behind a gateway. The same types describe a till from the photo to the screen.',
+          pt: 'App Expo com componentes nativos do iOS, site e web app em Next.js, NestJS + TypeORM no backend e a IA atrás de um gateway. Os mesmos tipos descrevem um caixa da foto até a tela.'
+        }
+      }
+    ],
+    outcome: {
+      en: 'On the App Store and on the web, reconciling real station tills. Android is on the way; the reconciliation is the first module of a whole station operation.',
+      pt: 'Na App Store e na web, conferindo caixas de postos reais. O Android vem aí, e a conferência é o primeiro módulo da operação inteira do posto.'
+    },
+    icon: '/projects/shots/postolink-icon.png',
+    screens: [
+      { src: '/projects/shots/postolink-hero.png', alt: { en: 'Postolink — the till balanced', pt: 'Postolink — o caixa bateu' }, kind: 'banner', aspect: '780/1240' },
+      { src: '/projects/shots/postolink-network.png', alt: { en: 'Postolink — every till of the network', pt: 'Postolink — os caixas da rede' }, kind: 'banner', aspect: '700/942' },
+      { src: '/projects/shots/postolink-card-machines.png', alt: { en: 'Postolink — card machine breakdown', pt: 'Postolink — maquininha por bandeira' }, kind: 'banner', aspect: '700/952' },
+      { src: '/projects/shots/postolink-safe.png', alt: { en: 'Postolink — safe envelopes', pt: 'Postolink — envelopes do cofre' }, kind: 'banner', aspect: '700/976' },
+      { src: '/projects/shots/postolink-step2.png', alt: { en: 'Postolink — AI read four photos', pt: 'Postolink — a IA leu quatro fotos' }, kind: 'banner', aspect: '700/572', wide: true },
+      { src: '/projects/shots/postolink-step3.png', alt: { en: 'Postolink — which tills balanced', pt: 'Postolink — quais caixas bateram' }, kind: 'banner', aspect: '700/512', wide: true }
+    ],
+    theme: {
+      bg: 'linear-gradient(135deg, #ffc400 0%, #f2a900 100%)',
+      fg: '#141414',
+      glow: '#ffc400'
+    },
+    tags: ['Expo', 'React Native', 'SwiftUI', 'NestJS', 'TypeORM', 'Next.js', 'AI SDK'],
+    links: [
+      { label: 'App Store', href: 'https://apps.apple.com/br/app/postolink/id6833245024' },
+      { label: 'Website', href: 'https://postolink.com.br' }
+    ],
+    featured: true
+  },
+  {
     slug: 'qwip',
     kind: 'personal',
     title: 'QWIP',

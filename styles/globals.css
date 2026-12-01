@@ -135,3 +135,16 @@ a:hover > .und {
     animation: none;
   }
 }
+
+/* Fan of app icons over the word "apps" in the hero: each icon bobs at its own pace while open. */
+@keyframes fan-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-5px); }
+}
+.fan-float {
+  animation: fan-float 1.5s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fan-float { animation: none; }
+  .fan-icon { transition-duration: 0.2s !important; transition-delay: 0s !important; }
+}
