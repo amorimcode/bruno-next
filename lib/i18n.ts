@@ -31,6 +31,38 @@ const ui = {
       { value: '3', label: { en: 'platforms: iOS, Android & web', pt: 'plataformas: iOS, Android e web' } }
     ]
   },
+  devices: {
+    mac: {
+      eyebrow: { en: 'Web · live, not a screenshot', pt: 'Web · ao vivo, não é print' },
+      title: { en: 'The web apps, running on the Mac.', pt: 'Os apps web, rodando no Mac.' },
+      lede: {
+        en: 'Keep scrolling: the MacBook opens and the screen is the real thing — the Fisio+ web app in demo mode and the sites of my Mac apps, one per Safari tab. Click the screen to use them right here.',
+        pt: 'Continue rolando: o MacBook abre e a tela é de verdade — o Fisio+ Web em modo demonstração e os sites dos meus apps de Mac, um por aba do Safari. Clique na tela para usar aqui mesmo.'
+      },
+      tryIt: { en: 'Click to use it here', pt: 'Clique para usar aqui' },
+      exit: { en: 'Exit screen', pt: 'Sair da tela' },
+      openTab: { en: 'Tap to open the site', pt: 'Toque para abrir o site' },
+      newTab: { en: 'Open site', pt: 'Abrir site' }
+    },
+    phone: {
+      eyebrow: { en: 'iOS · Android', pt: 'iOS · Android' },
+      title: { en: 'Open the apps.', pt: 'Abra os apps.' },
+      lede: {
+        en: 'This home screen is made of apps I built and shipped — my own products and the ones I worked on inside product teams. Tap an icon to open its page, swipe through the store screenshots, and swipe up on the bar to go home.',
+        pt: 'Esta tela inicial é feita dos apps que eu construí e publiquei — produtos meus e os que fiz dentro de times de produto. Toque num ícone para abrir a página, passe os prints da loja e deslize a barra para cima para voltar.'
+      },
+      back: { en: 'Apps', pt: 'Apps' },
+      company: { en: 'Company', pt: 'Empresa' },
+      platforms: { en: 'Platforms', pt: 'Plataformas' },
+      period: { en: 'Period', pt: 'Período' },
+      readCase: { en: 'Read case', pt: 'Ver case' },
+      store: { en: 'App Store', pt: 'App Store' },
+      role: { en: 'Senior Software Engineer', pt: 'Senior Software Engineer' },
+      schedule: { en: 'Book a call', pt: 'Marcar conversa' },
+      search: { en: 'Search', pt: 'Buscar' },
+      about: { en: 'Contact', pt: 'Contato' }
+    }
+  },
   playground: {
     eyebrow: { en: 'Real-time 3D · WebGL', pt: '3D em tempo real · WebGL' },
     title: { en: 'Turn the knobs.', pt: 'Gire os botões.' },

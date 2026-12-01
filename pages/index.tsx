@@ -9,7 +9,13 @@ const Console3D = dynamic(() => import('../components/Console3D'), {
   loading: () => null
 });
 
+const WebMac = dynamic(() => import('../components/WebMac'), {
+  ssr: false,
+  loading: () => <div className="h-[420svh]" />
+});
+
 import AppSwarm, { SwarmApp } from '../components/AppSwarm';
+import PhoneShowcase, { PhoneApp } from '../components/PhoneShowcase';
 import Container from '../components/Container';
 import Counter from '../components/Counter';
 import Headline from '../components/Headline';
@@ -17,14 +23,42 @@ import Magnetic from '../components/Magnetic';
 import ProjectCard from '../components/ProjectCard';
 import Reveal from '../components/Reveal';
 import ui from '../lib/i18n';
-import projects, { shippedApps } from '../lib/projects';
+import projects, { shippedApps, shippedElsewhere } from '../lib/projects';
 import { LocalizedProject, localizeProject, pickLocale } from '../lib/types';
 
 type Props = {
   personal: LocalizedProject[];
   company: LocalizedProject[];
   apps: SwarmApp[];
+  phoneApps: PhoneApp[];
 };
+
+/** As abas do Safari do MacBook: sites no ar que dá para usar sem login. */
+function macTabs(locale: 'en' | 'pt') {
+  return [
+    {
+      title: 'Fisio+ Web',
+      host: 'web.fisiomais.app',
+      url: `https://web.fisiomais.app/calendar?demo=1&lang=${locale}`,
+      icon: '/projects/shots/fisiomais-icon.png',
+      poster: '/devices/fisiomais-web.webp'
+    },
+    {
+      title: 'FloatTube',
+      host: 'floattube.vercel.app',
+      url: 'https://floattube.vercel.app',
+      icon: '/projects/shots/floattube-icon.png',
+      poster: '/projects/shots/floattube-1.png'
+    },
+    {
+      title: "Don't Idle",
+      host: 'dont-idle.vercel.app',
+      url: 'https://dont-idle.vercel.app',
+      icon: '/projects/shots/dont-idle-icon.png',
+      poster: '/projects/shots/dont-idle-1.png'
+    }
+  ];
+}
 
 /**
  * “I build the apps” / “Eu construo os apps” — as duas versões terminam na mesma
@@ -37,9 +71,25 @@ function splitLastWord(sentence: string) {
   return { lead: sentence.slice(0, cut), word: sentence.slice(cut + 1) };
 }
 
-export default function Home({ personal, company, apps }: Props) {
+export default function Home({ personal, company, apps, phoneApps }: Props) {
   const locale = pickLocale(useRouter().locale);
   const { lead, word } = splitLastWord(ui.hero.titleA[locale]);
+  const mac = ui.devices.mac;
+  const phone = ui.devices.phone;
+  const sectionHead = (
+    eyebrow: string,
+    title: string,
+    lede: string,
+    center = false
+  ) => (
+    <div className={center ? 'mx-auto max-w-3xl text-center' : ''}>
+      <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-accent">{eyebrow}</p>
+      <h2 className="mt-5 font-display text-3xl tracking-tight sm:text-5xl">{title}</h2>
+      <p className={`mt-5 text-sm leading-7 text-muted sm:text-base sm:leading-8 ${center ? 'mx-auto max-w-2xl' : 'max-w-xl'}`}>
+        {lede}
+      </p>
+    </div>
+  );
 
   return (
     <Container>
@@ -154,6 +204,52 @@ export default function Home({ personal, company, apps }: Props) {
           ))}
         </Reveal>
       </section>
+
+      {/* MacBook: os apps web, ao vivo na tela */}
+      <WebMac
+        locale={locale}
+        tabs={macTabs(locale)}
+        labels={{
+          tryIt: mac.tryIt[locale],
+          exit: mac.exit[locale],
+          openTab: mac.openTab[locale],
+          newTab: mac.newTab[locale]
+        }}
+        head={sectionHead(mac.eyebrow[locale], mac.title[locale], mac.lede[locale], true)}
+        fallback={
+          <section className="mx-auto w-full max-w-wrap px-6 py-24">
+            {sectionHead(mac.eyebrow[locale], mac.title[locale], mac.lede[locale], true)}
+            <a
+              href={macTabs(locale)[0].url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-12 block overflow-hidden rounded-2xl border border-line shadow-2xl"
+            >
+              <Image src="/devices/fisiomais-web.webp" alt="Fisio+ Web" width={1440} height={900} className="w-full" />
+            </a>
+          </section>
+        }
+      />
+
+      {/* iPhone: a tela inicial com os apps publicados */}
+      <PhoneShowcase
+        apps={phoneApps}
+        photo="/bruno.jpg"
+        name="Bruno Amorim"
+        head={sectionHead(phone.eyebrow[locale], phone.title[locale], phone.lede[locale])}
+        labels={{
+          back: phone.back[locale],
+          company: phone.company[locale],
+          platforms: phone.platforms[locale],
+          period: phone.period[locale],
+          readCase: phone.readCase[locale],
+          store: phone.store[locale],
+          role: phone.role[locale],
+          schedule: phone.schedule[locale],
+          search: phone.search[locale],
+          about: phone.about[locale]
+        }}
+      />
 
       {/* Playground 3D: unidade de estúdio com botões que giram de verdade */}
       <section id="playground" className="relative overflow-hidden border-b border-line">
@@ -335,7 +431,41 @@ export const getStaticProps: GetStaticProps<Props> = async ({ locale }) => {
         .map((p) => localizeProject(p, resolved)),
       // Só o ícone e o nome: o resto de `projects` não precisa viajar até o
       // cliente para o leque do título funcionar.
-      apps: shippedApps
+      apps: shippedApps,
+      phoneApps: [
+        ...projects
+          .filter((p) => p.icon && p.platforms.some((x) => x === 'iOS' || x === 'Android'))
+          .map((p) => {
+            const store = p.links.find((l) => l.label === 'App Store' || l.label === 'Google Play');
+            const app: PhoneApp = {
+              key: p.slug,
+              title: p.title,
+              icon: p.icon as string,
+              tagline: p.tagline[resolved],
+              company: p.company,
+              platforms: p.platforms,
+              period: p.period[resolved],
+              // Só os prints em pé (os da loja); os largos ficam no case.
+              screens: p.screens
+                .filter((sc) => {
+                  const [w, h] = (sc.aspect ?? '392/696').split('/').map(Number);
+                  return w < h;
+                })
+                .map((sc) => ({ src: sc.src, aspect: sc.aspect ?? '392/696' })),
+              caseHref: `/projects/${p.slug}`
+            };
+            if (p.iconPlate) app.plate = p.iconPlate;
+            if (store) app.store = store.href;
+            return app;
+          }),
+        ...shippedElsewhere.map((a) => ({
+          key: a.title,
+          title: a.title,
+          icon: a.icon,
+          screens: [],
+          store: a.href
+        }))
+      ]
     }
   };
 };

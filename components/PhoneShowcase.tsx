@@ -1,0 +1,619 @@
+import { useGSAP } from '@gsap/react';
+import Link from 'next/link';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+import { gsap, reducedMotion } from '../lib/gsap';
+
+/*
+ * Um iPhone 17 Pro desenhado em HTML (moldura de titânio, Dynamic Island,
+ * botões laterais) com uma tela inicial de verdade: os ícones são os apps que
+ * eu publiquei. Tocar num ícone abre uma página no estilo da App Store, com os
+ * prints da loja num carrossel; a barra de baixo (toque ou deslize para cima)
+ * volta para o início, como no iOS.
+ *
+ * A tela é montada em pontos do iPhone (402 × 874) e a moldura inteira escala
+ * por `--k`: assim tipografia e espaçamentos seguem as medidas do iOS.
+ */
+
+export type PhoneApp = {
+  key: string;
+  title: string;
+  icon: string;
+  plate?: string;
+  tagline?: string;
+  company?: string;
+  platforms?: string[];
+  period?: string;
+  screens: { src: string; aspect: string }[];
+  caseHref?: string;
+  store?: string;
+};
+
+export type PhoneLabels = {
+  back: string;
+  company: string;
+  platforms: string;
+  period: string;
+  readCase: string;
+  store: string;
+  role: string;
+  schedule: string;
+  search: string;
+  about: string;
+};
+
+const SCREEN = { w: 402, h: 874 };
+const BEZEL = 7;
+const FRAME = 4;
+const OUTER = { w: SCREEN.w + 2 * (BEZEL + FRAME), h: SCREEN.h + 2 * (BEZEL + FRAME) };
+const BLUE = '#0a84ff';
+
+export default function PhoneShowcase({
+  apps,
+  labels,
+  head,
+  photo,
+  name
+}: {
+  apps: PhoneApp[];
+  labels: PhoneLabels;
+  head: ReactNode;
+  photo: string;
+  name: string;
+}) {
+  const section = useRef<HTMLElement>(null);
+  const device = useRef<HTMLDivElement>(null);
+  const tilt = useRef<HTMLDivElement>(null);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const [shown, setShown] = useState(false);
+  const [origin, setOrigin] = useState('50% 50%');
+  const closeTimer = useRef<number>();
+
+  // Entrada presa à rolagem: o aparelho chega girado e termina de frente.
+  useGSAP(
+    () => {
+      const el = device.current;
+      if (!el || reducedMotion()) return;
+      gsap.fromTo(
+        el,
+        { rotateY: -32, rotateX: 16, y: 140, scale: 0.88, opacity: 0.4 },
+        {
+          rotateY: 0,
+          rotateX: 0,
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          ease: 'none',
+          // De frente, sem transformação 3D: senão o Chrome mantém a camada
+          // rasterizada na escala do começo e a tela fica borrada.
+          onUpdate() {
+            if (this.progress() >= 0.999) el.style.transform = 'none';
+          },
+          scrollTrigger: { trigger: section.current, start: 'top 90%', end: 'top 15%', scrub: 0.6 }
+        }
+      );
+    },
+    { scope: section }
+  );
+
+  // Inclinação leve seguindo o ponteiro.
+  useEffect(() => {
+    const host = section.current;
+    const el = tilt.current;
+    if (!host || !el || reducedMotion() || window.matchMedia('(hover: none)').matches) return;
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      const dx = (e.clientX - (r.left + r.width / 2)) / window.innerWidth;
+      const dy = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
+      el.style.transform = `rotateY(${(dx * 10).toFixed(2)}deg) rotateX(${(-dy * 8).toFixed(2)}deg)`;
+    };
+    const leave = () => {
+      el.style.transform = '';
+    };
+    host.addEventListener('pointermove', move);
+    host.addEventListener('pointerleave', leave);
+    return () => {
+      host.removeEventListener('pointermove', move);
+      host.removeEventListener('pointerleave', leave);
+    };
+  }, []);
+
+  const launch = (i: number, from?: HTMLElement | null) => {
+    window.clearTimeout(closeTimer.current);
+    const s = screenRef.current;
+    if (s && from) {
+      const a = s.getBoundingClientRect();
+      const b = from.getBoundingClientRect();
+      const x = ((b.left + b.width / 2 - a.left) / a.width) * 100;
+      const y = ((b.top + b.height / 2 - a.top) / a.height) * 100;
+      setOrigin(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
+    } else {
+      setOrigin('50% 50%');
+    }
+    setOpen(i);
+    setShown(false);
+    requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
+  };
+
+  const home = () => {
+    setShown(false);
+    closeTimer.current = window.setTimeout(() => setOpen(null), 420);
+  };
+
+  const iconEls = useRef<(HTMLButtonElement | null)[]>([]);
+  const openFromList = (i: number) => {
+    // No celular, a lista fica abaixo do aparelho: traz o aparelho de volta à vista.
+    const d = device.current;
+    if (d) {
+      const r = d.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (open !== null) {
+      setShown(false);
+      window.setTimeout(() => launch(i, iconEls.current[i]), 260);
+    } else launch(i, iconEls.current[i]);
+  };
+
+  const dock = apps.slice(0, 4);
+  const grid = apps.slice(4);
+
+  return (
+    <section ref={section} id="apps" className="relative overflow-hidden border-b border-line">
+      <div className="mx-auto grid w-full max-w-wrap items-center gap-14 px-6 py-24 sm:py-32 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          {head}
+          <ul className="mt-10 grid gap-2 sm:grid-cols-2">
+            {apps.map((app, i) => (
+              <li key={app.key}>
+                <button
+                  type="button"
+                  onClick={() => openFromList(i)}
+                  className={`group flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors ${
+                    open === i ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-accent'
+                  }`}
+                >
+                  <AppIcon app={app} size={40} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-ink">{app.title}</span>
+                    <span className="block truncate font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                      {app.company ?? labels.store}
+                    </span>
+                  </span>
+                  <span className="ml-auto text-muted transition-colors group-hover:text-accent" aria-hidden="true">
+                    →
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="flex justify-center lg:col-span-6" style={{ perspective: 1600 }}>
+          <div ref={device}>
+            <div
+              ref={tilt}
+              className="[--k:0.74] sm:[--k:0.82] lg:[--k:0.86]"
+              style={{
+                width: `calc(${OUTER.w}px * var(--k))`,
+                height: `calc(${OUTER.h}px * var(--k))`,
+                transition: 'transform .5s cubic-bezier(.2,.8,.2,1)'
+              }}
+            >
+              <div
+                style={{
+                  width: OUTER.w,
+                  height: OUTER.h,
+                  transform: 'scale(var(--k))',
+                  transformOrigin: '0 0'
+                }}
+              >
+                <Frame>
+                  <div
+                    ref={screenRef}
+                    className="absolute overflow-hidden bg-black"
+                    style={{
+                      left: FRAME + BEZEL,
+                      top: FRAME + BEZEL,
+                      width: SCREEN.w,
+                      height: SCREEN.h,
+                      borderRadius: 55,
+                      fontFamily: '-apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif'
+                    }}
+                  >
+                    <HomeScreen
+                      apps={apps}
+                      dock={dock}
+                      grid={grid}
+                      labels={labels}
+                      photo={photo}
+                      name={name}
+                      dim={open !== null && shown}
+                      onOpen={launch}
+                      iconRef={(i, el) => (iconEls.current[i] = el)}
+                    />
+                    {open !== null ? (
+                      <div
+                        className="absolute inset-0 overflow-hidden bg-white"
+                        style={{
+                          transformOrigin: origin,
+                          transform: shown ? 'none' : 'scale(0.14)',
+                          opacity: shown ? 1 : 0,
+                          borderRadius: shown ? 55 : 90,
+                          transition:
+                            'transform .46s cubic-bezier(.2,.9,.25,1), opacity .3s ease, border-radius .46s ease'
+                        }}
+                      >
+                        <AppPage app={apps[open]} labels={labels} onBack={home} />
+                      </div>
+                    ) : null}
+                    <StatusBar dark={open !== null && shown} />
+                    {/* Dynamic Island */}
+                    <div
+                      className="absolute left-1/2 -translate-x-1/2 rounded-full bg-black"
+                      style={{ top: 11, width: 126, height: 37 }}
+                    >
+                      <span
+                        className="absolute rounded-full"
+                        style={{ right: 14, top: 12, width: 13, height: 13, background: 'radial-gradient(circle at 35% 35%, #2b3550, #0b0f1a 60%)' }}
+                      />
+                    </div>
+                    <HomeBar dark={open !== null && shown} onHome={open !== null ? home : undefined} />
+                    {/* Reflexo do vidro */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background:
+                          'linear-gradient(125deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 28%, rgba(255,255,255,0) 40%)'
+                      }}
+                    />
+                  </div>
+                </Frame>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Moldura de titânio, borda preta e os botões laterais. */
+function Frame({ children }: { children: ReactNode }) {
+  const btn = (style: React.CSSProperties) => (
+    <span
+      aria-hidden="true"
+      className="absolute rounded-[2px]"
+      style={{ background: 'linear-gradient(90deg, #8d8f94, #d9dbdf 45%, #7c7e83)', ...style }}
+    />
+  );
+  return (
+    <div className="relative" style={{ width: OUTER.w, height: OUTER.h }}>
+      {btn({ left: -3, top: 196, width: 4, height: 34 })}
+      {btn({ left: -3, top: 252, width: 4, height: 62 })}
+      {btn({ left: -3, top: 326, width: 4, height: 62 })}
+      {btn({ right: -3, top: 268, width: 4, height: 96 })}
+      {btn({ right: -2, top: 560, width: 3, height: 74, opacity: 0.8 })}
+      <div
+        className="absolute inset-0"
+        style={{
+          borderRadius: 66,
+          background: 'linear-gradient(140deg, #e2e3e6 0%, #9a9ca1 22%, #f1f2f4 48%, #8c8e93 76%, #d6d7da 100%)',
+          boxShadow:
+            '0 50px 100px -30px rgba(20,14,6,0.45), 0 30px 60px -40px rgba(20,14,6,0.5), inset 0 0 0 1px rgba(255,255,255,0.5)'
+        }}
+      />
+      <div className="absolute bg-black" style={{ inset: FRAME, borderRadius: 62 }} />
+      {children}
+    </div>
+  );
+}
+
+function AppIcon({ app, size, radius }: { app: PhoneApp; size: number; radius?: number }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={app.icon}
+      alt=""
+      width={size}
+      height={size}
+      draggable={false}
+      className="shrink-0 object-cover"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: radius ?? size * 0.225,
+        background: app.plate ?? '#fff',
+        boxShadow: '0 0 0 0.5px rgba(0,0,0,0.12)'
+      }}
+    />
+  );
+}
+
+function StatusBar({ dark }: { dark: boolean }) {
+  const c = dark ? '#000' : '#fff';
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between"
+      style={{ height: 54, padding: '4px 34px 0 52px', color: c, transition: 'color .3s' }}
+    >
+      <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: -0.2 }}>9:41</span>
+      <span className="flex items-center" style={{ gap: 7 }}>
+        <svg width="19" height="12" viewBox="0 0 19 12" fill={c}>
+          <rect x="0" y="8" width="3.2" height="4" rx="1" />
+          <rect x="5" y="5.5" width="3.2" height="6.5" rx="1" />
+          <rect x="10" y="3" width="3.2" height="9" rx="1" />
+          <rect x="15" y="0" width="3.2" height="12" rx="1" />
+        </svg>
+        <svg width="17" height="12" viewBox="0 0 17 12" fill={c}>
+          <path d="M8.5 2.3c2.4 0 4.6.9 6.3 2.5l1.2-1.3A10.6 10.6 0 0 0 8.5.5 10.6 10.6 0 0 0 1 3.5l1.2 1.3a8.9 8.9 0 0 1 6.3-2.5zm0 3.6c1.4 0 2.7.5 3.7 1.4l1.2-1.3a7.2 7.2 0 0 0-9.8 0l1.2 1.3c1-.9 2.3-1.4 3.7-1.4zm0 3.5c.5 0 1 .2 1.3.5L8.5 11.3 7.2 9.9c.3-.3.8-.5 1.3-.5z" />
+        </svg>
+        <svg width="27" height="13" viewBox="0 0 27 13" fill="none">
+          <rect x="0.5" y="0.5" width="23" height="12" rx="3.8" stroke={c} strokeOpacity="0.4" />
+          <rect x="2" y="2" width="20" height="9" rx="2.5" fill={c} />
+          <path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill={c} fillOpacity="0.45" />
+        </svg>
+      </span>
+    </div>
+  );
+}
+
+function HomeBar({ dark, onHome }: { dark: boolean; onHome?: () => void }) {
+  const start = useRef<number | null>(null);
+  return (
+    <button
+      type="button"
+      aria-label="Home"
+      disabled={!onHome}
+      onClick={onHome}
+      onPointerDown={(e) => (start.current = e.clientY)}
+      onPointerUp={(e) => {
+        if (start.current !== null && start.current - e.clientY > 24) onHome?.();
+        start.current = null;
+      }}
+      className="absolute inset-x-0 bottom-0 flex items-end justify-center disabled:cursor-default"
+      style={{ height: 34, paddingBottom: 8, cursor: onHome ? 'pointer' : 'default' }}
+    >
+      <span
+        className="block rounded-full"
+        style={{ width: 139, height: 5, background: dark ? '#000' : '#fff', transition: 'background .3s' }}
+      />
+    </button>
+  );
+}
+
+function HomeScreen({
+  apps,
+  dock,
+  grid,
+  labels,
+  photo,
+  name,
+  dim,
+  onOpen,
+  iconRef
+}: {
+  apps: PhoneApp[];
+  dock: PhoneApp[];
+  grid: PhoneApp[];
+  labels: PhoneLabels;
+  photo: string;
+  name: string;
+  dim: boolean;
+  onOpen: (i: number, from?: HTMLElement | null) => void;
+  iconRef: (i: number, el: HTMLButtonElement | null) => void;
+}) {
+  const glass: React.CSSProperties = {
+    background: 'rgba(255,255,255,0.16)',
+    backdropFilter: 'blur(24px) saturate(1.6)',
+    WebkitBackdropFilter: 'blur(24px) saturate(1.6)',
+    boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.35), inset 0 1px 0 rgba(255,255,255,0.25)'
+  };
+  const tile = (app: PhoneApp, label: boolean) => {
+    const i = apps.indexOf(app);
+    return (
+      <button
+        key={app.key}
+        ref={(el) => iconRef(i, el)}
+        type="button"
+        onClick={(e) => onOpen(i, e.currentTarget)}
+        className="flex flex-col items-center transition-transform active:scale-90"
+        style={{ gap: 6, width: 72 }}
+      >
+        <AppIcon app={app} size={64} radius={15} />
+        {label ? (
+          <span
+            className="w-full truncate text-center text-white"
+            style={{ fontSize: 12, fontWeight: 500, textShadow: '0 1px 2px rgba(0,0,0,0.35)' }}
+          >
+            {app.title}
+          </span>
+        ) : null}
+      </button>
+    );
+  };
+
+  return (
+    <div
+      className="absolute inset-0"
+      style={{
+        transform: dim ? 'scale(0.9)' : 'none',
+        visibility: dim ? 'hidden' : 'visible',
+        filter: dim ? 'blur(6px) brightness(0.8)' : 'none',
+        transition: 'transform .46s cubic-bezier(.2,.9,.25,1), filter .46s ease, visibility .46s',
+        background:
+          'radial-gradient(120% 70% at 15% 10%, #ff9a5a 0%, rgba(255,154,90,0) 55%), radial-gradient(90% 60% at 95% 40%, #c2470a 0%, rgba(194,71,10,0) 60%), radial-gradient(120% 80% at 30% 100%, #4a1d0b 0%, rgba(74,29,11,0) 70%), linear-gradient(170deg, #f2a36b 0%, #b9481a 45%, #3a170a 100%)'
+      }}
+    >
+      {/* Widget: cartão de contato */}
+      <div className="absolute" style={{ left: 24, right: 24, top: 72 }}>
+        <div className="flex items-center" style={{ ...glass, borderRadius: 26, padding: 16, gap: 14 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo} alt="" className="object-cover" style={{ width: 64, height: 64, borderRadius: 999 }} />
+          <div className="min-w-0 text-white">
+            <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: -0.3 }}>{name}</div>
+            <div style={{ fontSize: 13, opacity: 0.85 }}>{labels.role}</div>
+            <Link
+              href="/schedule"
+              className="mt-2 inline-flex items-center rounded-full bg-white text-black"
+              style={{ fontSize: 13, fontWeight: 600, padding: '5px 12px' }}
+            >
+              {labels.schedule}
+            </Link>
+          </div>
+        </div>
+        <div className="text-center text-white" style={{ fontSize: 12, fontWeight: 500, marginTop: 6, opacity: 0.9 }}>
+          {labels.about}
+        </div>
+      </div>
+
+      {/* Grade de apps */}
+      <div className="absolute grid grid-cols-4" style={{ left: 22, right: 22, top: 226, rowGap: 22, justifyItems: 'center' }}>
+        {grid.map((app) => tile(app, true))}
+      </div>
+
+      {/* Busca */}
+      <div
+        className="absolute left-1/2 flex -translate-x-1/2 items-center text-white"
+        style={{ ...glass, bottom: 134, height: 30, padding: '0 14px', gap: 5, borderRadius: 99, fontSize: 13, fontWeight: 600 }}
+      >
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round">
+          <circle cx="5" cy="5" r="3.8" />
+          <path d="M8 8l3 3" />
+        </svg>
+        {labels.search}
+      </div>
+
+      {/* Dock */}
+      <div
+        className="absolute flex items-center justify-around"
+        style={{ ...glass, left: 14, right: 14, bottom: 22, height: 96, borderRadius: 38, padding: '0 12px' }}
+      >
+        {dock.map((app) => tile(app, false))}
+      </div>
+    </div>
+  );
+}
+
+function AppPage({ app, labels, onBack }: { app: PhoneApp; labels: PhoneLabels; onBack: () => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  // Arrastar com o mouse rola os prints (no toque, a rolagem é nativa).
+  const drag = useRef<{ x: number; left: number } | null>(null);
+  const info = [
+    app.company ? [labels.company, app.company] : null,
+    app.platforms?.length ? [labels.platforms, app.platforms.join(' · ')] : null,
+    app.period ? [labels.period, app.period] : null
+  ].filter(Boolean) as [string, string][];
+
+  return (
+    <div className="absolute inset-0 overflow-y-auto overscroll-contain text-black" style={{ paddingTop: 54, paddingBottom: 40 }}>
+      <div className="flex items-center justify-between" style={{ padding: '6px 16px 4px' }}>
+        <button type="button" onClick={onBack} className="flex items-center" style={{ color: BLUE, fontSize: 17, gap: 2 }}>
+          <svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke={BLUE} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10 2 2 10l8 8" />
+          </svg>
+          {labels.back}
+        </button>
+      </div>
+
+      <div className="flex" style={{ padding: '10px 20px 0', gap: 16 }}>
+        <AppIcon app={app} size={118} radius={27} />
+        <div className="flex min-w-0 flex-col">
+          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.4, lineHeight: 1.15 }}>{app.title}</div>
+          {app.tagline ? (
+            <div
+              className="overflow-hidden text-[#6e6e73]"
+              style={{ fontSize: 13, lineHeight: 1.3, marginTop: 3, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}
+            >
+              {app.tagline}
+            </div>
+          ) : null}
+          <div className="mt-auto flex items-center" style={{ gap: 10, paddingTop: 10 }}>
+            {app.caseHref ? (
+              <Link
+                href={app.caseHref}
+                className="rounded-full text-white"
+                style={{ background: BLUE, fontSize: 14, fontWeight: 700, padding: '6px 16px' }}
+              >
+                {labels.readCase}
+              </Link>
+            ) : null}
+            {app.store ? (
+              <a
+                href={app.store}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full"
+                style={
+                  app.caseHref
+                    ? { color: BLUE, fontSize: 14, fontWeight: 600 }
+                    : { background: BLUE, color: '#fff', fontSize: 14, fontWeight: 700, padding: '6px 16px' }
+                }
+              >
+                {labels.store} ↗
+              </a>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {info.length ? (
+        <div className="flex" style={{ margin: '20px 20px 0', borderTop: '0.5px solid #d2d2d7', borderBottom: '0.5px solid #d2d2d7', padding: '10px 0' }}>
+          {info.map(([k, v], i) => (
+            <div
+              key={k}
+              className="min-w-0 flex-1 text-center"
+              style={{ borderLeft: i ? '0.5px solid #d2d2d7' : undefined, padding: '0 6px' }}
+            >
+              <div className="truncate text-[#8e8e93]" style={{ fontSize: 10, fontWeight: 600, letterSpacing: 0.4, textTransform: 'uppercase' }}>
+                {k}
+              </div>
+              <div className="truncate text-[#3a3a3c]" style={{ fontSize: 13, fontWeight: 700, marginTop: 4 }}>
+                {v}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {app.screens.length ? (
+        <div
+          ref={strip}
+          className="flex overflow-x-auto"
+          style={{ gap: 10, padding: '18px 20px 4px', scrollSnapType: 'x mandatory', scrollPadding: 20, scrollbarWidth: 'none', cursor: 'grab' }}
+          onPointerDown={(e) => {
+            if (e.pointerType !== 'mouse' || !strip.current) return;
+            drag.current = { x: e.clientX, left: strip.current.scrollLeft };
+            strip.current.style.scrollSnapType = 'none';
+          }}
+          onPointerMove={(e) => {
+            if (!drag.current || !strip.current) return;
+            strip.current.scrollLeft = drag.current.left - (e.clientX - drag.current.x) * 1.2;
+          }}
+          onPointerUp={() => {
+            drag.current = null;
+            if (strip.current) strip.current.style.scrollSnapType = 'x mandatory';
+          }}
+          onPointerLeave={() => {
+            drag.current = null;
+            if (strip.current) strip.current.style.scrollSnapType = 'x mandatory';
+          }}
+        >
+          {app.screens.map((s) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={s.src}
+              src={s.src}
+              alt=""
+              draggable={false}
+              loading="lazy"
+              className="shrink-0 select-none object-cover"
+              style={{ height: 420, aspectRatio: s.aspect, borderRadius: 20, scrollSnapAlign: 'start', boxShadow: '0 0 0 0.5px rgba(0,0,0,0.1)' }}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}

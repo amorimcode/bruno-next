@@ -1087,7 +1087,7 @@ export const lab: LabProject[] = [
  * Apps que foram para a loja mas não têm case escrito aqui — trabalho feito
  * dentro de time de produto, onde o que dá para mostrar é o ícone.
  */
-const shippedElsewhere: ShippedApp[] = [
+export const shippedElsewhere: ShippedApp[] = [
   {
     icon: '/projects/shots/nomad-icon.png',
     title: 'Nomad',
