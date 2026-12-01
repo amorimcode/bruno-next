@@ -1,13 +1,8 @@
-import { useGSAP } from '@gsap/react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useRef } from 'react';
 
-import { gsap, reducedMotion } from '../lib/gsap';
 import ui from '../lib/i18n';
 import { pickLocale } from '../lib/types';
-import Magnetic from './Magnetic';
-import Reveal from './Reveal';
 
 const EMAIL = 'me@brunoamorim.dev';
 
@@ -16,95 +11,59 @@ const links = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/amorim-bruno/' }
 ];
 
-/**
- * O endereço se remonta letra a letra quando o ponteiro chega. O texto final é
- * exatamente o mesmo de antes — o embaralhamento é um estado de passagem, então
- * quem copia o e-mail copia o endereço certo.
- */
-function EmailLink() {
-  const link = useRef<HTMLAnchorElement>(null);
-  const { contextSafe } = useGSAP({ scope: link });
-
-  const scramble = contextSafe(() => {
-    if (reducedMotion()) return;
-    gsap.to(link.current, {
-      duration: 0.65,
-      ease: 'none',
-      scrambleText: {
-        text: EMAIL,
-        chars: 'abcdefghijklmnopqrstuvwxyz@._-',
-        speed: 0.7,
-        revealDelay: 0.1
-      }
-    });
-  });
-
-  return (
-    <a
-      ref={link}
-      href={`mailto:${EMAIL}`}
-      onPointerEnter={scramble}
-      onFocus={scramble}
-      className="und mt-5 inline-block break-all font-display text-2xl tracking-tight text-ink hover:italic sm:text-4xl lg:text-5xl"
-    >
-      {EMAIL}
-    </a>
-  );
-}
+const RESUME = 'https://docs.google.com/document/d/1ytfk3mYalVlSdQmBxfuDNgCVc_b7sFVFLLJVDNZWI74/edit?usp=sharing';
 
 export default function Footer() {
   const locale = pickLocale(useRouter().locale);
+  const home = ui.home;
 
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto w-full max-w-wrap px-6 py-20 sm:py-28">
-        <Reveal y={20}>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
-            {ui.footer.cta[locale]}
-          </p>
-          <EmailLink />
-        </Reveal>
-
-        <Reveal className="mt-8" y={18} delay={0.1}>
-          <Magnetic>
+      <div className="mx-auto w-full max-w-wrap px-6 pb-10 pt-20 sm:pt-28">
+        <div className="max-w-xl">
+          <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] sm:text-[34px]">
+            {home.contactTitle[locale]}
+          </h2>
+          <p className="mt-3 text-[15px] leading-7 text-muted">{home.contactLede[locale]}</p>
+          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
             <Link
               href="/schedule"
-              className="flex w-fit items-center gap-2 rounded-full border border-line px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink transition-colors hover:border-accent hover:text-accent"
+              className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-[15px] font-medium text-bg transition-transform duration-150 ease-out active:scale-[0.96]"
             >
-              {ui.footer.book[locale]} <span aria-hidden="true">→</span>
+              {ui.footer.book[locale]}
             </Link>
-          </Magnetic>
-        </Reveal>
-
-        <Reveal
-          stagger={0.06}
-          y={14}
-          className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 font-mono text-[11px] uppercase tracking-[0.18em]"
-        >
-          {links.map((link) => (
             <a
-              key={link.label}
-              href={link.href}
+              href={`mailto:${EMAIL}`}
+              className="text-[15px] font-medium underline decoration-line decoration-1 underline-offset-4 transition-colors duration-150 hover:decoration-ink"
+            >
+              {EMAIL}
+            </a>
+          </div>
+        </div>
+
+        <div className="mt-20 flex flex-col gap-4 border-t border-line pt-6 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between">
+          <span>© {new Date().getFullYear()} Bruno Amorim · Campinas, SP</span>
+          <span className="flex gap-5">
+            {links.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="transition-colors duration-150 hover:text-ink"
+              >
+                {link.label}
+              </a>
+            ))}
+            <a
+              href={RESUME}
               target="_blank"
               rel="noopener noreferrer"
-              className="und text-muted hover:text-ink"
+              className="transition-colors duration-150 hover:text-ink"
             >
-              {link.label} ↗
+              {ui.footer.resume[locale]}
             </a>
-          ))}
-          <a
-            href="https://docs.google.com/document/d/1ytfk3mYalVlSdQmBxfuDNgCVc_b7sFVFLLJVDNZWI74/edit?usp=sharing"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="und text-muted hover:text-ink"
-          >
-            {ui.footer.resume[locale]} ↗
-          </a>
-        </Reveal>
-
-        <div className="mt-16 flex flex-col gap-2 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} Bruno Amorim · Campinas, SP</span>
-          <span>{ui.footer.note[locale]}</span>
+          </span>
         </div>
       </div>
     </footer>

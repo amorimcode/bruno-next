@@ -3,25 +3,27 @@
 @tailwind utilities;
 
 :root {
-  --bg: #fbf8f3;
+  --bg: #f7f7f5;
   --surface: #ffffff;
-  --surface-2: #f3eee5;
-  --ink: #211d17;
-  --muted: #756c5d;
-  --line: #e6dfd2;
+  --surface-2: #efefec;
+  --ink: #161615;
+  --muted: #6e6e6a;
+  --line: #e3e3df;
   --accent: #c2470a;
   --accent-soft: #f6e4d6;
+  color-scheme: light;
 }
 
 .dark {
-  --bg: #100e0b;
-  --surface: #181511;
-  --surface-2: #221d16;
-  --ink: #f2ede4;
-  --muted: #9a9182;
-  --line: #2c2820;
+  --bg: #0e0e0d;
+  --surface: #171716;
+  --surface-2: #1f1f1d;
+  --ink: #ededea;
+  --muted: #92928d;
+  --line: #262624;
   --accent: #ff7a33;
   --accent-soft: #2c170b;
+  color-scheme: dark;
 }
 
 ::selection {
@@ -33,9 +35,12 @@
    reposiciona a rolagem ao recalcular e virava um "pulo" animado. */
 html {
   min-width: 360px;
+  /* A trava de rolagem do Mac em uso não pode fazer a página pular de lado. */
+  scrollbar-gutter: stable;
 }
 
 body {
+  font-feature-settings: 'cv11', 'ss01';
   background-color: var(--bg);
   color: var(--ink);
   font-optical-sizing: auto;
@@ -163,4 +168,50 @@ a:hover > .und {
   .case-in {
     animation: none;
   }
+}
+
+/* Títulos sem viúva, texto corrido sem órfã */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
+/* Entrada do topo da home: uma vez, no carregamento, em cascata */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+}
+.rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}
+
+/* Páginas internas no mesmo idioma da home, sem reescrever cada uma:
+   títulos em Inter semibold e sem itálico, e os rótulos em mono caixa-alta
+   viram texto normal, pequeno e discreto. */
+.font-display {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.font-display.italic,
+.font-display .italic {
+  font-style: normal;
+}
+.font-mono.uppercase {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
 }

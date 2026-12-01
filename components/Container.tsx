@@ -7,7 +7,6 @@ import { useTheme } from 'next-themes';
 import ui from '../lib/i18n';
 import { pickLocale } from '../lib/types';
 import Footer from './Footer';
-import ScrollProgress from './ScrollProgress';
 
 function NavItem({
   href,
@@ -25,7 +24,7 @@ function NavItem({
   return (
     <Link
       href={href}
-      className={`und transition-colors ${
+      className={`transition-colors duration-150 ${
         isActive ? 'text-ink' : 'text-muted hover:text-ink'
       } ${className}`}
     >
@@ -39,20 +38,20 @@ function LangSwitch() {
   const locale = pickLocale(router.locale);
 
   return (
-    <span className="flex items-center gap-1.5 border-l border-line pl-4 sm:pl-6">
+    <span className="flex items-center gap-1.5 text-[13px]">
       <Link
         href={router.asPath}
         locale="en"
-        className={locale === 'en' ? 'text-accent' : 'text-muted hover:text-ink'}
+        className={locale === 'en' ? 'text-ink' : 'text-muted hover:text-ink'}
         aria-current={locale === 'en' ? 'true' : undefined}
       >
         EN
       </Link>
-      <span className="text-line">/</span>
+      <span className="text-muted opacity-50" aria-hidden="true">·</span>
       <Link
         href={router.asPath}
         locale="pt"
-        className={locale === 'pt' ? 'text-accent' : 'text-muted hover:text-ink'}
+        className={locale === 'pt' ? 'text-ink' : 'text-muted hover:text-ink'}
         aria-current={locale === 'pt' ? 'true' : undefined}
       >
         PT
@@ -71,7 +70,7 @@ function ThemeToggle({ label }: { label: string }) {
     <button
       aria-label={label}
       type="button"
-      className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-accent hover:text-accent"
+      className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:text-ink"
       onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
     >
       {mounted && (
@@ -141,32 +140,24 @@ export default function Container({ children, ...customMeta }: ContainerProps) {
         <meta property="og:locale" content={locale === 'pt' ? 'pt_BR' : 'en_US'} />
       </Head>
 
-      <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 w-full max-w-wrap items-center justify-between px-6">
+      {/* Cabeçalho com fundo sólido: desfoque de fundo sobre a cena 3D custava
+          um repintar a cada quadro de rolagem. */}
+      <header className="site-header sticky top-0 z-40 border-b border-line bg-bg">
+        <div className="mx-auto flex h-14 w-full max-w-wrap items-center justify-between px-6">
           <a href="#skip" className="skip-nav">
             {ui.nav.skip[locale]}
           </a>
-          <Link
-            href="/"
-            aria-label="Bruno Amorim"
-            className="font-display text-2xl italic leading-none tracking-tight"
-          >
-            ba<span className="text-accent">.</span>
+          <Link href="/" className="whitespace-nowrap text-[15px] font-semibold tracking-[-0.01em]">
+            Bruno Amorim
           </Link>
-          <nav className="flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.18em] sm:gap-6">
-            <NavItem href="/" text={ui.nav.home[locale]} className="hidden sm:inline" />
+          <nav className="flex items-center gap-4 text-[14px] sm:gap-7">
             <NavItem href="/projects" text={ui.nav.projects[locale]} />
-            <NavItem
-              href="/about"
-              text={ui.nav.about[locale]}
-              className="hidden sm:inline"
-            />
+            <NavItem href="/about" text={ui.nav.about[locale]} className="hidden sm:inline" />
             <NavItem href="/schedule" text={ui.nav.schedule[locale]} />
             <LangSwitch />
             <ThemeToggle label={ui.nav.toggleTheme[locale]} />
           </nav>
         </div>
-        <ScrollProgress />
       </header>
 
       <main id="skip" className="flex-1">

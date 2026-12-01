@@ -16,7 +16,7 @@ module.exports = {
         'accent-soft': 'var(--accent-soft)'
       },
       fontFamily: {
-        display: ['var(--font-display)', 'Georgia', 'serif'],
+        display: ['var(--font-sans)', ...fontFamily.sans],
         sans: ['var(--font-sans)', ...fontFamily.sans],
         mono: ['var(--font-mono)', ...fontFamily.mono]
       },

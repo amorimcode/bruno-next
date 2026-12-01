@@ -531,7 +531,8 @@ export class MacStage {
    */
   constructor(private host: HTMLElement, private screenEl: HTMLElement, locale: "pt" | "en") {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // 1.75× já é nítido para o alumínio (o texto da tela é HTML) e poupa ~25% de pixels no Retina.
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.45;
@@ -684,9 +685,14 @@ export class MacStage {
     return true;
   }
 
-  start(onFrame?: () => void) {
-    const loop = () => {
-      onFrame?.();
+  /** Nada a redesenhar desde o último quadro. */
+  get idle() {
+    return !this.dirty;
+  }
+
+  start(onFrame?: (now: number) => void) {
+    const loop = (now: number) => {
+      onFrame?.(now);
       this.render();
       this.raf = requestAnimationFrame(loop);
     };

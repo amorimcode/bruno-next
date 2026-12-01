@@ -334,6 +334,38 @@ const ui = {
       retry: { en: 'Try again', pt: 'Tentar de novo' }
     }
   },
+  home: {
+    role: { en: 'Software engineer · Campinas, Brazil', pt: 'Engenheiro de software · Campinas' },
+    title: {
+      en: 'I build apps for iPhone, Android and the web, and I take them all the way to the store.',
+      pt: 'Eu construo apps para iPhone, Android e web, e levo cada um até a loja.'
+    },
+    intro: {
+      en: 'Front-end engineer at OpenXpace AI. Before that, b.Uni, MaisMei and a white-label platform behind 40+ banks. After hours I make my own products, designed and built end to end.',
+      pt: 'Engenheiro front-end na OpenXpace AI. Antes, b.Uni, MaisMei e uma plataforma white-label por trás de mais de 40 bancos. Fora do expediente, faço meus próprios produtos, do design ao código.'
+    },
+    book: { en: 'Book a call', pt: 'Marcar uma conversa' },
+    macTitle: { en: 'Web apps, running for real.', pt: 'Apps web, rodando de verdade.' },
+    macLede: {
+      en: 'Scroll and the MacBook opens. The screen is live: one site per Safari tab. Click it to use the site right here.',
+      pt: 'Role e o MacBook abre. A tela é ao vivo: um site por aba do Safari. Clique para usar o site aqui mesmo.'
+    },
+    phoneTitle: { en: 'Apps on the store.', pt: 'Apps nas lojas.' },
+    phoneLede: {
+      en: 'Products of my own and the ones I built inside product teams. Pick one to open it on the phone.',
+      pt: 'Produtos meus e os que construí dentro de times de produto. Escolha um para abrir no celular.'
+    },
+    workTitle: { en: 'Selected work', pt: 'Trabalhos' },
+    workAll: { en: 'All projects', pt: 'Todos os projetos' },
+    own: { en: 'Own product', pt: 'Produto próprio' },
+    experienceTitle: { en: 'Experience', pt: 'Experiência' },
+    experienceMore: { en: 'Full story', pt: 'História completa' },
+    contactTitle: { en: 'Have something to build?', pt: 'Tem algo para construir?' },
+    contactLede: {
+      en: 'I reply to every email. Or pick a time on my calendar.',
+      pt: 'Respondo todo e-mail. Ou escolha um horário na minha agenda.'
+    }
+  },
   footer: {
     cta: { en: 'Have something to build?', pt: 'Tem algo para construir?' },
     book: { en: 'Book a call', pt: 'Agendar conversa' },

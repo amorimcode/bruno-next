@@ -71,6 +71,7 @@ export default function WebMac({
   const ctaRef = useRef<HTMLDivElement>(null);
   const tryRef = useRef<HTMLButtonElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
+  const framesLayer = useRef<HTMLDivElement>(null);
   const frames = useRef<(HTMLIFrameElement | null)[]>([]);
   const [mode, setMode] = useState<'pending' | '3d' | 'static'>('pending');
   const [live, setLive] = useState(false);
@@ -118,6 +119,17 @@ export default function WebMac({
     if (live) frames.current[active]?.focus();
   }, [live, active]);
 
+  // Em uso, a página não rola: quando o site embutido chega ao fim, o navegador
+  // repassaria a rolagem para a página e a tela sairia do lugar.
+  useEffect(() => {
+    if (!live) return;
+    const html = document.documentElement;
+    html.style.overflow = 'hidden';
+    return () => {
+      html.style.overflow = '';
+    };
+  }, [live]);
+
   useEffect(() => {
     if (mode !== '3d') return;
     const root = track.current;
@@ -128,21 +140,35 @@ export default function WebMac({
     let disposed = false;
     let target = 0;
     let current = -1;
+    let last = 0;
+    let headerH = 0;
+    let wide = true;
+    let shownEnd: boolean | null = null;
 
     const measure = () => {
       const r = root.getBoundingClientRect();
       target = clamp01(-r.top / Math.max(1, r.height - window.innerHeight));
     };
+    const measureLayout = () => {
+      const header = document.querySelector<HTMLElement>('.site-header');
+      headerH = header ? header.offsetHeight : 0;
+      wide = window.innerWidth >= 768;
+      measure();
+      current = -1; // depois de um resize, sem arrasto: vai direto à posição certa
+    };
 
-    const frame = () => {
+    const frame = (now: number) => {
       if (!stage) return;
-      current = current < 0 ? target : current + (target - current) * 0.14;
-      if (Math.abs(target - current) < 0.0004) current = target;
+      // Amortecimento por tempo (e não por quadro): a mesma suavidade a 60 ou 120 Hz.
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      if (current < 0) current = target;
+      else current += (target - current) * (1 - Math.exp(-dt * 11));
+      if (Math.abs(target - current) < 0.0002) current = target;
+      if (current === target && stage.idle) return; // parado: nem toca no DOM
       const p = current;
-      const header = document.querySelector<HTMLElement>('header');
-      stage.insetTop = header ? header.offsetHeight : 0;
-      // Lugar dos botões embaixo da tela (no celular eles ficam por cima).
-      stage.insetBottom = window.innerWidth >= 768 ? 92 : 0;
+      stage.insetTop = headerH;
+      stage.insetBottom = wide ? 92 : 0;
       stage.setPose({
         rise: smooth(T.rise[0], T.rise[1], p),
         lid: lerp(0, 108, smooth(T.lid[0], T.lid[1], p)),
@@ -155,18 +181,25 @@ export default function WebMac({
       if (h) {
         const k = smooth(T.title[0], T.title[1], p);
         h.style.opacity = String(1 - k);
-        h.style.transform = `translate3d(0, ${-40 * k}px, 0)`;
-        h.style.filter = k > 0.001 ? `blur(${10 * k}px)` : '';
+        h.style.transform = `translate3d(0, ${(-32 * k).toFixed(2)}px, 0)`;
+        h.style.visibility = k > 0.999 ? 'hidden' : 'visible';
       }
       const sh = sheenRef.current;
       if (sh) sh.style.opacity = String(1 - smooth(T.dive[0], T.dive[1] - 0.08, p));
       const atEnd = p >= T.dive[1] - 0.001;
       if (!atEnd && liveRef.current) setLive(false);
+      // Os sites de verdade só aparecem com a câmera parada de frente; durante a
+      // animação a tela é o print (uma imagem custa bem menos para transformar).
+      if (atEnd !== shownEnd) {
+        shownEnd = atEnd;
+        const fl = framesLayer.current;
+        if (fl) fl.style.visibility = atEnd ? 'inherit' : 'hidden';
+      }
       const c = ctaRef.current;
       if (c) {
         const k = smooth(T.cta[0], T.cta[1], p);
         c.style.opacity = String(k);
-        c.style.transform = `translate3d(-50%, ${16 * (1 - k)}px, 0)`;
+        c.style.transform = `translate3d(-50%, ${(16 * (1 - k)).toFixed(2)}px, 0)`;
         c.style.pointerEvents = k > 0.5 ? 'auto' : 'none';
       }
       const b = tryRef.current;
@@ -196,9 +229,9 @@ export default function WebMac({
       { rootMargin: '800px 0px' }
     );
     io.observe(root);
-    measure();
+    measureLayout();
     window.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', measureLayout);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLive(false);
     };
@@ -207,7 +240,7 @@ export default function WebMac({
       disposed = true;
       io.disconnect();
       window.removeEventListener('scroll', measure);
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', measureLayout);
       window.removeEventListener('keydown', onKey);
       stage?.dispose();
     };
@@ -223,8 +256,8 @@ export default function WebMac({
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <div
           ref={headRef}
-          className="relative z-10 mx-auto w-full max-w-wrap px-6 pt-[calc(64px+6vh)]"
-          style={{ willChange: 'transform, opacity, filter' }}
+          className="relative z-10 mx-auto w-full max-w-wrap px-6 pt-[calc(56px+8vh)]"
+          style={{ willChange: 'transform, opacity' }}
         >
           {head}
         </div>
@@ -249,34 +282,40 @@ export default function WebMac({
             />
             <div className="relative flex-1 bg-white">
               {tabs.map((t, i) => (
-                <div
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
                   key={t.url}
-                  className="absolute inset-0"
-                  // 'inherit', e não 'visible': senão a aba ativa aparece mesmo com a tela escondida.
+                  src={t.poster}
+                  alt=""
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full object-cover object-top"
+                  // 'inherit', e não 'visible': senão aparece mesmo com a tela escondida.
                   style={{ visibility: i === active ? 'inherit' : 'hidden' }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={t.poster}
-                    alt=""
-                    className="absolute inset-0 h-full w-full object-cover object-top"
-                    style={{ opacity: loaded[i] && t.embed !== false ? 0 : 1, transition: 'opacity .4s' }}
-                  />
-                  {t.embed === false ? null : (
-                  <iframe
-                    ref={(f) => {
-                      frames.current[i] = f;
-                    }}
-                    title={t.title}
-                    onLoad={(e) => {
-                      if (!e.currentTarget.getAttribute('src')) return;
-                      setLoaded((l) => l.map((v, j) => (j === i ? true : v)));
-                    }}
-                    className="absolute inset-0 h-full w-full border-0 bg-transparent"
-                  />
-                  )}
-                </div>
+                />
               ))}
+              <div ref={framesLayer} className="absolute inset-0" style={{ visibility: 'hidden' }}>
+                {tabs.map((t, i) =>
+                  t.embed === false ? null : (
+                    <iframe
+                      key={t.url}
+                      ref={(f) => {
+                        frames.current[i] = f;
+                      }}
+                      title={t.title}
+                      className="absolute inset-0 h-full w-full border-0 bg-transparent"
+                      style={{
+                        visibility: i === active ? 'inherit' : 'hidden',
+                        opacity: loaded[i] ? 1 : 0,
+                        transition: 'opacity .3s ease-out'
+                      }}
+                      onLoad={(e) => {
+                        if (!e.currentTarget.getAttribute('src')) return;
+                        setLoaded((l) => l.map((v, j) => (j === i ? true : v)));
+                      }}
+                    />
+                  )
+                )}
+              </div>
             </div>
             <div
               ref={sheenRef}
@@ -309,7 +348,7 @@ export default function WebMac({
           <button
             type="button"
             onClick={() => setLive(false)}
-            className="absolute right-4 top-[calc(64px+12px)] z-20 rounded-full border border-line bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-ink shadow-xl backdrop-blur-xl"
+            className="absolute right-4 top-[calc(56px+12px)] z-20 inline-flex h-10 items-center rounded-full bg-ink px-4 text-[14px] font-medium text-bg shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)] transition-transform duration-150 ease-out active:scale-[0.96]"
           >
             {labels.exit}
           </button>
@@ -320,13 +359,13 @@ export default function WebMac({
           className="absolute bottom-5 left-1/2 z-20 flex w-max max-w-[94vw] items-center gap-2 opacity-0"
           style={{ visibility: live ? 'hidden' : 'visible' }}
         >
-          <div className="flex max-w-[94vw] items-center gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1 shadow-xl backdrop-blur-xl [scrollbar-width:none]">
+          <div className="flex max-w-[94vw] items-center gap-0.5 overflow-x-auto rounded-full bg-surface p-1 shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_10px_30px_-12px_rgba(0,0,0,0.3)] [scrollbar-width:none]">
             {tabs.map((t, i) => (
               <button
                 key={t.url}
                 type="button"
                 onClick={() => setActive(i)}
-                className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-medium transition-colors sm:px-4 ${
+                className={`flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors duration-150 sm:px-3.5 ${
                   i === active ? 'bg-ink text-bg' : 'text-muted hover:text-ink'
                 }`}
               >
@@ -340,7 +379,7 @@ export default function WebMac({
             href={tab.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden whitespace-nowrap rounded-full bg-accent px-5 py-3 font-mono text-[11px] uppercase tracking-[0.16em] text-bg shadow-xl transition-opacity hover:opacity-90 sm:inline-flex"
+            className="hidden h-11 items-center whitespace-nowrap rounded-full bg-surface px-4 text-[13px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_10px_30px_-12px_rgba(0,0,0,0.3)] transition-transform duration-150 ease-out active:scale-[0.96] sm:inline-flex"
           >
             {labels.newTab} ↗
           </a>

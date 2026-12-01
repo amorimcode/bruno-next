@@ -1,8 +1,5 @@
-import { useGSAP } from '@gsap/react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-
-import { gsap, reducedMotion } from '../lib/gsap';
 
 /*
  * Um iPhone 17 Pro desenhado em HTML (moldura de titânio, Dynamic Island,
@@ -63,7 +60,6 @@ export default function PhoneShowcase({
 }) {
   const section = useRef<HTMLElement>(null);
   const device = useRef<HTMLDivElement>(null);
-  const tilt = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [shown, setShown] = useState(false);
@@ -71,51 +67,59 @@ export default function PhoneShowcase({
   const closeTimer = useRef<number>();
 
   // Entrada presa à rolagem: o aparelho chega girado e termina de frente.
-  useGSAP(
-    () => {
-      const el = device.current;
-      if (!el || reducedMotion()) return;
-      gsap.fromTo(
-        el,
-        { rotateY: -32, rotateX: 16, y: 140, scale: 0.88, opacity: 0.4 },
-        {
-          rotateY: 0,
-          rotateX: 0,
-          y: 0,
-          scale: 1,
-          opacity: 1,
-          ease: 'none',
-          // De frente, sem transformação 3D: senão o Chrome mantém a camada
-          // rasterizada na escala do começo e a tela fica borrada.
-          onUpdate() {
-            if (this.progress() >= 0.999) el.style.transform = 'none';
-          },
-          scrollTrigger: { trigger: section.current, start: 'top 90%', end: 'top 15%', scrub: 0.6 }
-        }
-      );
-    },
-    { scope: section }
-  );
-
-  // Inclinação leve seguindo o ponteiro.
+  // Um laço de rAF só enquanto a seção está na tela, com amortecimento por
+  // tempo; parado de frente, a transformação vira `none` (camada nítida).
   useEffect(() => {
     const host = section.current;
-    const el = tilt.current;
-    if (!host || !el || reducedMotion() || window.matchMedia('(hover: none)').matches) return;
-    const move = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      const dx = (e.clientX - (r.left + r.width / 2)) / window.innerWidth;
-      const dy = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
-      el.style.transform = `rotateY(${(dx * 10).toFixed(2)}deg) rotateX(${(-dy * 8).toFixed(2)}deg)`;
+    const el = device.current;
+    if (!host || !el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    let last = 0;
+    let target = 0;
+    let current = -1;
+    const measure = () => {
+      const r = host.getBoundingClientRect();
+      const vh = window.innerHeight;
+      // 0 quando o topo da seção entra pela base da tela, 1 quando chega a 15% do topo.
+      target = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.85)));
     };
-    const leave = () => {
-      el.style.transform = '';
+    const apply = (p: number) => {
+      if (p >= 0.999) {
+        el.style.transform = 'none';
+        el.style.willChange = 'auto';
+        return;
+      }
+      const e = 1 - Math.pow(1 - p, 3);
+      el.style.willChange = 'transform';
+      el.style.transform = `translate3d(0, ${(1 - e) * 120}px, 0) rotateX(${(1 - e) * 14}deg) rotateY(${(e - 1) * 28}deg) scale(${0.9 + 0.1 * e})`;
     };
-    host.addEventListener('pointermove', move);
-    host.addEventListener('pointerleave', leave);
+    const loop = (now: number) => {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      const prev = current;
+      if (current < 0) current = target;
+      else current += (target - current) * (1 - Math.exp(-dt * 10));
+      if (Math.abs(target - current) < 0.0005) current = target;
+      if (current !== prev) apply(current);
+      raf = requestAnimationFrame(loop);
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      last = 0;
+      if (entry.isIntersecting) raf = requestAnimationFrame(loop);
+    });
+    measure();
+    apply(target);
+    io.observe(host);
+    window.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
     return () => {
-      host.removeEventListener('pointermove', move);
-      host.removeEventListener('pointerleave', leave);
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      window.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
     };
   }, []);
 
@@ -159,29 +163,25 @@ export default function PhoneShowcase({
   const grid = apps.slice(4);
 
   return (
-    <section ref={section} id="apps" className="relative overflow-hidden border-b border-line">
+    <section ref={section} id="apps" className="relative overflow-hidden">
       <div className="mx-auto grid w-full max-w-wrap items-center gap-14 px-6 py-24 sm:py-32 lg:grid-cols-12">
         <div className="lg:col-span-6">
           {head}
-          <ul className="mt-10 hidden gap-2 sm:grid-cols-2 lg:grid">
+          <ul className="mt-10 hidden border-t border-line lg:block">
             {apps.map((app, i) => (
-              <li key={app.key}>
+              <li key={app.key} className="border-b border-line">
                 <button
                   type="button"
                   onClick={() => openFromList(i)}
-                  className={`group flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors ${
-                    open === i ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-accent'
+                  aria-pressed={open === i}
+                  className={`group -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3.5 rounded-xl px-3 py-2.5 text-left transition-colors duration-150 ${
+                    open === i ? 'bg-surface2' : 'hover:bg-surface2'
                   }`}
                 >
-                  <AppIcon app={app} size={40} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-ink">{app.title}</span>
-                    <span className="block truncate font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-                      {app.company ?? labels.store}
-                    </span>
-                  </span>
-                  <span className="ml-auto text-muted transition-colors group-hover:text-accent" aria-hidden="true">
-                    →
+                  <AppIcon app={app} size={32} />
+                  <span className="text-[15px] font-medium">{app.title}</span>
+                  <span className="ml-auto truncate pl-4 text-[13px] text-muted">
+                    {app.company ?? labels.store}
                   </span>
                 </button>
               </li>
@@ -192,12 +192,10 @@ export default function PhoneShowcase({
         <div className="flex justify-center lg:col-span-6" style={{ perspective: 1600 }}>
           <div ref={device}>
             <div
-              ref={tilt}
               className="[--k:0.74] sm:[--k:0.82] lg:[--k:0.86]"
               style={{
                 width: `calc(${OUTER.w}px * var(--k))`,
-                height: `calc(${OUTER.h}px * var(--k))`,
-                transition: 'transform .5s cubic-bezier(.2,.8,.2,1)'
+                height: `calc(${OUTER.h}px * var(--k))`
               }}
             >
               <div
@@ -404,11 +402,11 @@ function HomeScreen({
   onOpen: (i: number, from?: HTMLElement | null) => void;
   iconRef: (i: number, el: HTMLButtonElement | null) => void;
 }) {
+  // Vidro sem backdrop-filter: o papel de parede é fixo, então um branco
+  // translúcido com brilho na borda dá o mesmo efeito sem custo de GPU.
   const glass: React.CSSProperties = {
-    background: 'rgba(255,255,255,0.16)',
-    backdropFilter: 'blur(24px) saturate(1.6)',
-    WebkitBackdropFilter: 'blur(24px) saturate(1.6)',
-    boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.35), inset 0 1px 0 rgba(255,255,255,0.25)'
+    background: 'linear-gradient(180deg, rgba(255,255,255,0.26), rgba(255,255,255,0.14))',
+    boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.4), inset 0 1px 0 rgba(255,255,255,0.35)'
   };
   const tile = (app: PhoneApp, label: boolean) => {
     const i = apps.indexOf(app);
@@ -438,12 +436,13 @@ function HomeScreen({
     <div
       className="absolute inset-0"
       style={{
-        transform: dim ? 'scale(0.9)' : 'none',
+        transform: dim ? 'scale(0.92)' : 'none',
+        opacity: dim ? 0 : 1,
         visibility: dim ? 'hidden' : 'visible',
-        filter: dim ? 'blur(6px) brightness(0.8)' : 'none',
-        transition: 'transform .46s cubic-bezier(.2,.9,.25,1), filter .46s ease, visibility .46s',
+        transition: 'transform .46s cubic-bezier(.2,.9,.25,1), opacity .46s ease-out, visibility .46s',
+        // Papel de parede discreto (grafite com um brilho quente): quem dá cor são os ícones.
         background:
-          'radial-gradient(120% 70% at 15% 10%, #ff9a5a 0%, rgba(255,154,90,0) 55%), radial-gradient(90% 60% at 95% 40%, #c2470a 0%, rgba(194,71,10,0) 60%), radial-gradient(120% 80% at 30% 100%, #4a1d0b 0%, rgba(74,29,11,0) 70%), linear-gradient(170deg, #f2a36b 0%, #b9481a 45%, #3a170a 100%)'
+          'radial-gradient(90% 55% at 80% 8%, rgba(255,160,110,0.55) 0%, rgba(255,160,110,0) 60%), radial-gradient(80% 60% at 0% 60%, rgba(120,140,190,0.35) 0%, rgba(120,140,190,0) 65%), linear-gradient(180deg, #4a4c55 0%, #2a2c33 55%, #17181c 100%)'
       }}
     >
       {/* Widget: cartão de contato */}

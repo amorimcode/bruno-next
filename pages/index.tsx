@@ -4,31 +4,35 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 
+import Container from '../components/Container';
+import PhoneShowcase, { PhoneApp } from '../components/PhoneShowcase';
+import ui from '../lib/i18n';
+import projects, { shippedElsewhere } from '../lib/projects';
+import { pickLocale } from '../lib/types';
+
+// O Mac (three.js) entra sob demanda; o espaço do trilho já fica reservado.
 const WebMac = dynamic(() => import('../components/WebMac'), {
   ssr: false,
   loading: () => <div className="h-[420svh]" />
 });
 
-import AppSwarm, { SwarmApp } from '../components/AppSwarm';
-import PhoneShowcase, { PhoneApp } from '../components/PhoneShowcase';
-import Container from '../components/Container';
-import Counter from '../components/Counter';
-import Headline from '../components/Headline';
-import Magnetic from '../components/Magnetic';
-import CaseGrid from '../components/CaseGrid';
-import Reveal from '../components/Reveal';
-import ui from '../lib/i18n';
-import projects, { shippedApps, shippedElsewhere } from '../lib/projects';
-import { LocalizedProject, localizeProject, pickLocale } from '../lib/types';
-
-type Props = {
-  personal: LocalizedProject[];
-  company: LocalizedProject[];
-  apps: SwarmApp[];
-  phoneApps: PhoneApp[];
+type WorkRow = {
+  slug: string;
+  title: string;
+  tagline: string;
+  icon: string | null;
+  plate: string | null;
+  company: string;
+  own: boolean;
+  period: string;
 };
 
-/** As abas do Safari do MacBook: sites no ar que dá para usar sem login. */
+type Props = {
+  phoneApps: PhoneApp[];
+  work: WorkRow[];
+};
+
+/** As abas do Safari do MacBook: sites no ar. */
 function macTabs(locale: 'en' | 'pt') {
   return [
     {
@@ -72,149 +76,67 @@ function macTabs(locale: 'en' | 'pt') {
   ];
 }
 
-/**
- * “I build the apps” / “Eu construo os apps” — as duas versões terminam na mesma
- * palavra, e é dela que os ícones saltam. Separar pelo último espaço evita ter
- * que quebrar a frase em três campos no dicionário.
- */
-function splitLastWord(sentence: string) {
-  const cut = sentence.lastIndexOf(' ');
-  if (cut < 0) return { lead: '', word: sentence };
-  return { lead: sentence.slice(0, cut), word: sentence.slice(cut + 1) };
-}
-
-export default function Home({ personal, company, apps, phoneApps }: Props) {
-  const locale = pickLocale(useRouter().locale);
-  const { lead, word } = splitLastWord(ui.hero.titleA[locale]);
-  const mac = ui.devices.mac;
-  const phone = ui.devices.phone;
-  const sectionHead = (
-    eyebrow: string,
-    title: string,
-    lede: string,
-    center = false
-  ) => (
-    <div className={center ? 'mx-auto max-w-3xl text-center' : ''}>
-      <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-accent">{eyebrow}</p>
-      <h2 className="mt-5 font-display text-3xl tracking-tight sm:text-5xl">{title}</h2>
-      <p className={`mt-5 text-sm leading-7 text-muted sm:text-base sm:leading-8 ${center ? 'mx-auto max-w-2xl' : 'max-w-xl'}`}>
-        {lede}
-      </p>
+function SectionHead({ title, lede, center }: { title: string; lede?: string; center?: boolean }) {
+  return (
+    <div className={center ? 'mx-auto max-w-xl text-center' : 'max-w-xl'}>
+      <h2 className="text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] sm:text-[34px]">{title}</h2>
+      {lede ? <p className="mt-3 text-[15px] leading-7 text-muted sm:text-base">{lede}</p> : null}
     </div>
   );
+}
+
+export default function Home({ phoneApps, work }: Props) {
+  const locale = pickLocale(useRouter().locale);
+  const home = ui.home;
+  const phone = ui.devices.phone;
+  const mac = ui.devices.mac;
 
   return (
     <Container>
-      {/* Hero */}
-      <section className="mx-auto w-full max-w-wrap px-6 pb-20 pt-16 sm:pt-24">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            {/* O título sobe linha a linha; as demais peças do herói entram
-                logo atrás, escalonadas pelo delay. */}
-            <AppSwarm apps={apps}>
-              <div data-swarm-dim>
-                <Reveal
-                  as="p"
-                  y={14}
-                  className="font-mono text-[11px] uppercase tracking-[0.26em] text-accent"
-                >
-                  {ui.hero.eyebrow[locale]}
-                </Reveal>
-              </div>
-              <Headline
-                as="h1"
-                delay={0.12}
-                className="mt-6 font-display text-4xl leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl"
-              >
-                {lead}{' '}
-                <span
-                  data-apps-anchor
-                  className="cursor-default underline decoration-accent/40 decoration-dotted decoration-2 underline-offset-[0.16em] transition-colors hover:text-accent"
-                >
-                  {word}
-                </span>{' '}
-                {/* O ponto final entra dentro do <em> de propósito: o SplitText
-                    transforma cada palavra num bloco próprio para medir as
-                    linhas, e solto ele viraria uma palavra sozinha — em tela
-                    estreita, caía numa linha só para ele. */}
-                <em className="text-accent">{`${ui.hero.titleEm[locale]}${ui.hero.titleB[locale]}`}</em>
-              </Headline>
-            </AppSwarm>
-            <Reveal
-              as="p"
-              delay={0.34}
-              y={18}
-              className="mt-8 max-w-2xl text-base leading-8 text-muted sm:text-lg sm:leading-9"
-            >
-              {ui.hero.lede[locale]}
-            </Reveal>
-
-            <Reveal
-              delay={0.46}
-              y={18}
-              className="mt-10 flex flex-wrap items-center gap-6"
-            >
-              <Magnetic>
-                <Link
-                  href="/schedule"
-                  className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-mono text-[11px] uppercase tracking-[0.18em] text-bg transition-opacity hover:opacity-90"
-                >
-                  {ui.footer.book[locale]} <span aria-hidden="true">→</span>
-                </Link>
-              </Magnetic>
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
-                {ui.schedule.window[locale]}
-              </span>
-            </Reveal>
+      {/* Topo */}
+      <section className="mx-auto w-full max-w-wrap px-6 pb-24 pt-16 sm:pb-32 sm:pt-24">
+        <div className="max-w-[40rem]">
+          <div className="rise flex items-center gap-3" style={{ ['--d' as string]: '0s' }}>
+            <Image
+              src="/bruno.jpg"
+              alt=""
+              width={88}
+              height={88}
+              priority
+              className="h-11 w-11 rounded-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+            />
+            <div className="leading-tight">
+              <p className="text-[15px] font-medium">Bruno Amorim</p>
+              <p className="text-[13px] text-muted">{home.role[locale]}</p>
+            </div>
           </div>
-
-          <Reveal
-            as="figure"
-            delay={0.28}
-            y={26}
-            className="mx-auto w-60 sm:w-72 lg:col-span-4 lg:w-full"
+          <h1
+            className="rise mt-8 text-[34px] font-semibold leading-[1.08] tracking-[-0.035em] sm:text-[52px]"
+            style={{ ['--d' as string]: '0.08s' }}
           >
-            <div className="rotate-2 transition-transform duration-500 ease-out hover:rotate-0">
-              <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl">
-                <Image
-                  src="/bruno.jpg"
-                  alt="Bruno Amorim"
-                  width={920}
-                  height={920}
-                  priority
-                  className="aspect-square w-full object-cover"
-                />
-              </div>
-              <figcaption className="mt-4 flex items-baseline justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-                <span className="text-ink">Bruno Amorim</span>
-                <span>{ui.hero.location[locale]}</span>
-              </figcaption>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Stats */}
-      <section className="border-y border-line">
-        <Reveal
-          as="dl"
-          stagger={0.08}
-          className="mx-auto grid w-full max-w-wrap grid-cols-2 divide-line px-6 sm:grid-cols-4 sm:divide-x"
-        >
-          {ui.hero.stats.map((stat, i) => (
-            <div
-              key={stat.value + i}
-              className="flex flex-col py-8 sm:px-8 sm:first:pl-0 sm:last:pr-0"
+            {home.title[locale]}
+          </h1>
+          <p
+            className="rise mt-6 max-w-[34rem] text-[16px] leading-7 text-muted sm:text-[17px] sm:leading-8"
+            style={{ ['--d' as string]: '0.16s' }}
+          >
+            {home.intro[locale]}
+          </p>
+          <div className="rise mt-8 flex flex-wrap items-center gap-x-6 gap-y-4" style={{ ['--d' as string]: '0.24s' }}>
+            <Link
+              href="/schedule"
+              className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-[15px] font-medium text-bg transition-transform duration-150 ease-out active:scale-[0.96]"
             >
-              <dt className="order-2 mt-2 font-mono text-[10px] uppercase leading-relaxed tracking-[0.16em] text-muted">
-                {stat.label[locale]}
-              </dt>
-              <dd className="order-1 font-display text-4xl tracking-tight text-accent sm:text-5xl">
-                <Counter value={stat.value} />
-              </dd>
-            </div>
-          ))}
-        </Reveal>
+              {home.book[locale]}
+            </Link>
+            <a
+              href="mailto:me@brunoamorim.dev"
+              className="text-[15px] font-medium underline decoration-line decoration-1 underline-offset-4 transition-colors duration-150 hover:decoration-ink"
+            >
+              me@brunoamorim.dev
+            </a>
+          </div>
+        </div>
       </section>
 
       {/* MacBook: os apps web, ao vivo na tela */}
@@ -227,15 +149,15 @@ export default function Home({ personal, company, apps, phoneApps }: Props) {
           openTab: mac.openTab[locale],
           newTab: mac.newTab[locale]
         }}
-        head={sectionHead(mac.eyebrow[locale], mac.title[locale], mac.lede[locale], true)}
+        head={<SectionHead center title={home.macTitle[locale]} lede={home.macLede[locale]} />}
         fallback={
           <section className="mx-auto w-full max-w-wrap px-6 py-24">
-            {sectionHead(mac.eyebrow[locale], mac.title[locale], mac.lede[locale], true)}
+            <SectionHead center title={home.macTitle[locale]} lede={home.macLede[locale]} />
             <a
               href={macTabs(locale)[0].url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-12 block overflow-hidden rounded-2xl border border-line shadow-2xl"
+              className="mt-12 block overflow-hidden rounded-2xl outline outline-1 -outline-offset-1 outline-black/10"
             >
               <Image src="/devices/fisiomais-web.webp" alt="Fisio+ Web" width={1440} height={900} className="w-full" />
             </a>
@@ -248,7 +170,7 @@ export default function Home({ personal, company, apps, phoneApps }: Props) {
         apps={phoneApps}
         photo="/bruno.jpg"
         name="Bruno Amorim"
-        head={sectionHead(phone.eyebrow[locale], phone.title[locale], phone.lede[locale])}
+        head={<SectionHead title={home.phoneTitle[locale]} lede={home.phoneLede[locale]} />}
         labels={{
           back: phone.back[locale],
           company: phone.company[locale],
@@ -263,140 +185,115 @@ export default function Home({ personal, company, apps, phoneApps }: Props) {
         }}
       />
 
-      {/* Cases: produtos próprios e trabalho em empresa numa grade só */}
-      <section id="cases" className="mx-auto w-full max-w-wrap px-6 pt-24 sm:pt-32">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          {sectionHead(ui.cases.eyebrow[locale], ui.cases.title[locale], ui.cases.lede[locale])}
-          <Magnetic>
-            <Link
-              href="/projects"
-              className="und font-mono text-[11px] uppercase tracking-[0.22em] text-ink"
-            >
-              {ui.sections.allProjects[locale]} →
-            </Link>
-          </Magnetic>
-        </div>
-        <div className="mt-12">
-          <CaseGrid
-            projects={[...personal, ...company]}
-            labels={{
-              all: ui.cases.all[locale],
-              personal: ui.cases.personal[locale],
-              company: ui.cases.company[locale],
-              own: ui.cases.own[locale],
-              readCase: ui.sections.readCase[locale]
-            }}
-          />
-        </div>
-      </section>
-
-      {/* Principles — taste made explicit */}
-      <section className="mx-auto w-full max-w-wrap px-6 pt-24 sm:pt-32">
-        <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-accent">
-          {ui.chapters.principles[locale]}
-        </p>
-        <Headline
-          onScroll
-          className="mt-5 font-display text-3xl tracking-tight sm:text-5xl"
-        >
-          {ui.sections.principles[locale]}
-        </Headline>
-        <Reveal
-          stagger={0.1}
-          className="mt-12 grid gap-5 sm:grid-cols-2"
-        >
-          {ui.principles.map((principle, i) => (
-            <div key={i} className="rounded-[32px] border border-line bg-surface p-8 sm:p-10">
-              <span className="font-mono text-[11px] tracking-[0.22em] text-accent">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <h3 className="mt-4 font-display text-xl italic tracking-tight sm:text-2xl">
-                {principle.title[locale]}
-              </h3>
-              <p className="mt-3 text-sm leading-7 text-muted">
-                {principle.body[locale]}
-              </p>
-            </div>
-          ))}
-        </Reveal>
-      </section>
-
-      {/* Experience */}
+      {/* Trabalhos: lista tipográfica, cada linha leva ao case */}
       <section className="mx-auto w-full max-w-wrap px-6 py-24 sm:py-32">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-accent">
-              {ui.chapters.experience[locale]}
-            </p>
-            <Headline
-              onScroll
-              className="mt-5 font-display text-3xl tracking-tight sm:text-5xl"
-            >
-              {ui.sections.experience[locale]}
-            </Headline>
-          </div>
-          <Reveal as="p" y={14}>
-            <Link
-              href="/about"
-              className="und font-mono text-[11px] uppercase tracking-[0.22em] text-muted hover:text-ink"
-            >
-              {ui.sections.fullStory[locale]} →
-            </Link>
-          </Reveal>
+        <div className="flex items-end justify-between gap-6">
+          <SectionHead title={home.workTitle[locale]} />
+          <Link
+            href="/projects"
+            className="shrink-0 text-[14px] text-muted transition-colors duration-150 hover:text-ink"
+          >
+            {home.workAll[locale]} →
+          </Link>
         </div>
-        <Reveal as="ol" stagger={0.09} className="mt-12">
-          {ui.experience.map((job, i) => (
+        <ul className="mt-10 border-t border-line">
+          {work.map((row) => (
+            <li key={row.slug} className="border-b border-line">
+              <Link
+                href={`/projects/${row.slug}`}
+                className="group -mx-3 grid grid-cols-[auto_1fr] items-center gap-x-4 rounded-xl px-3 py-4 transition-colors duration-150 hover:bg-surface2 sm:grid-cols-[auto_1fr_11rem_8rem]"
+              >
+                {row.icon ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={row.icon}
+                    alt=""
+                    width={40}
+                    height={40}
+                    loading="lazy"
+                    className="h-10 w-10 rounded-[10px] object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                    style={{ background: row.plate ?? '#fff' }}
+                  />
+                ) : (
+                  <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-surface2 text-[15px] font-semibold">
+                    {row.title.charAt(0)}
+                  </span>
+                )}
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-medium">{row.title}</span>
+                  <span className="block truncate text-[14px] text-muted">{row.tagline}</span>
+                </span>
+                <span className="hidden truncate text-[14px] text-muted sm:block">
+                  {row.own ? home.own[locale] : row.company}
+                </span>
+                <span className="hidden text-right text-[14px] tabular-nums text-muted sm:block">{row.period}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Experiência */}
+      <section className="mx-auto w-full max-w-wrap px-6 pb-24 sm:pb-32">
+        <div className="flex items-end justify-between gap-6">
+          <SectionHead title={home.experienceTitle[locale]} />
+          <Link
+            href="/about"
+            className="shrink-0 text-[14px] text-muted transition-colors duration-150 hover:text-ink"
+          >
+            {home.experienceMore[locale]} →
+          </Link>
+        </div>
+        <ol className="mt-10 border-t border-line">
+          {ui.experience.map((job) => (
             <li
               key={job.company}
-              className="grid gap-2 border-t border-line py-7 last:border-b sm:grid-cols-12 sm:gap-6"
+              className="grid gap-1 border-b border-line py-5 sm:grid-cols-[12rem_1fr] sm:gap-6"
             >
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted sm:col-span-3 sm:pt-1">
-                {job.period[locale]}
-              </span>
-              <div className="sm:col-span-9">
-                <h3 className="font-display text-xl tracking-tight">
-                  {job.company}
-                  <span className="text-muted"> — {job.role[locale]}</span>
+              <span className="text-[14px] tabular-nums text-muted">{job.period[locale]}</span>
+              <div>
+                <h3 className="text-[15px] font-medium">
+                  {job.company} <span className="font-normal text-muted">· {job.role[locale]}</span>
                 </h3>
-                <p className="mt-2 max-w-2xl text-sm leading-7 text-muted">
-                  {job.summary[locale]}
-                </p>
+                <p className="mt-1 max-w-2xl text-[14px] leading-6 text-muted">{job.summary[locale]}</p>
               </div>
             </li>
           ))}
-        </Reveal>
+        </ol>
       </section>
     </Container>
   );
 }
 
 export const getStaticProps: GetStaticProps<Props> = async ({ locale }) => {
-  const resolved = pickLocale(locale);
+  const l = pickLocale(locale);
   const featured = projects.filter((p) => p.featured);
   return {
     props: {
-      personal: featured
-        .filter((p) => p.kind === 'personal')
-        .map((p) => localizeProject(p, resolved)),
-      company: featured
-        .filter((p) => p.kind === 'company')
-        .map((p) => localizeProject(p, resolved)),
-      // Só o ícone e o nome: o resto de `projects` não precisa viajar até o
-      // cliente para o leque do título funcionar.
-      apps: shippedApps,
+      work: featured.map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        tagline: p.tagline[l],
+        icon: p.icon ?? null,
+        plate: p.iconPlate ?? null,
+        company: p.company,
+        own: p.kind === 'personal',
+        // O ano de início basta na lista ("Mar 2022 – Apr 2024" → "2022").
+        period: (p.period[l].match(/\d{4}/) ?? [''])[0]
+      })),
       phoneApps: [
         ...projects
           .filter((p) => p.icon && p.platforms.some((x) => x === 'iOS' || x === 'Android'))
           .map((p) => {
-            const store = p.links.find((l) => l.label === 'App Store' || l.label === 'Google Play');
+            const store = p.links.find((x) => x.label === 'App Store' || x.label === 'Google Play');
             const app: PhoneApp = {
               key: p.slug,
               title: p.title,
               icon: p.icon as string,
-              tagline: p.tagline[resolved],
-              company: p.company,
+              tagline: p.tagline[l],
+              company: p.kind === 'personal' ? ui.home.own[l] : p.company,
               platforms: p.platforms,
-              period: p.period[resolved],
+              period: p.period[l],
               // Só os prints em pé (os da loja); os largos ficam no case.
               screens: p.screens
                 .filter((sc) => {

@@ -4,7 +4,6 @@ import { ThemeProvider } from 'next-themes';
 import { useEffect } from 'react';
 
 import { fontVariables } from '../lib/fonts';
-import { ScrollTrigger } from '../lib/gsap';
 import '../styles/globals.css';
 
 export default function App({ Component, pageProps }: AppProps) {
@@ -16,7 +15,11 @@ export default function App({ Component, pageProps }: AppProps) {
    * mandar remedir. Um quadro depois da troca, tudo já está no lugar novo.
    */
   useEffect(() => {
-    const refresh = () => requestAnimationFrame(() => ScrollTrigger.refresh());
+    // O GSAP só é baixado por quem usa: aqui ele entra sob demanda.
+    const refresh = () =>
+      requestAnimationFrame(() => {
+        import('../lib/gsap').then(({ ScrollTrigger }) => ScrollTrigger.refresh());
+      });
     router.events.on('routeChangeComplete', refresh);
     return () => router.events.off('routeChangeComplete', refresh);
   }, [router.events]);
@@ -25,7 +28,7 @@ export default function App({ Component, pageProps }: AppProps) {
     <ThemeProvider attribute="class">
       {/* As variáveis já vêm do <html> pelo _document; aqui fica só o que é
           aparência desta árvore. */}
-      <div className={`${fontVariables} font-sans grain`}>
+      <div className={`${fontVariables} font-sans`}>
         <Component {...pageProps} />
       </div>
     </ThemeProvider>
