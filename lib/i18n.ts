@@ -60,7 +60,8 @@ const ui = {
       role: { en: 'Senior Software Engineer', pt: 'Senior Software Engineer' },
       schedule: { en: 'Book a call', pt: 'Marcar conversa' },
       search: { en: 'Search', pt: 'Buscar' },
-      about: { en: 'Contact', pt: 'Contato' }
+      about: { en: 'Contact', pt: 'Contato' },
+      aboutApp: { en: 'About this app', pt: 'Sobre o app' }
     }
   },
   cases: {

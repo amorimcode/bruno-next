@@ -2,143 +2,84 @@ import { GetStaticProps } from 'next';
 import { useRouter } from 'next/router';
 
 import Container from '../../components/Container';
-import Headline from '../../components/Headline';
-import ProjectCard from '../../components/ProjectCard';
-import Reveal from '../../components/Reveal';
+import { PageHeader, SectionTitle, WorkItem, WorkList } from '../../components/ui';
 import ui from '../../lib/i18n';
 import projects, { lab } from '../../lib/projects';
-import { LocalizedProject, localizeProject, pickLocale } from '../../lib/types';
+import { Project, pickLocale } from '../../lib/types';
 
 type Props = {
-  personal: LocalizedProject[];
-  company: LocalizedProject[];
+  personal: WorkItem[];
+  company: WorkItem[];
 };
 
 export default function Projects({ personal, company }: Props) {
   const locale = pickLocale(useRouter().locale);
 
   return (
-    <Container
-      title={`${ui.projectsPage.title[locale]} — Bruno Amorim`}
-      description={ui.projectsPage.lede[locale]}
-    >
-      <section className="mx-auto w-full max-w-wrap px-6 pb-20 pt-16 sm:pt-24">
-        <Headline
-          as="h1"
-          className="font-display text-4xl tracking-tight sm:text-6xl"
-        >
-          {ui.projectsPage.title[locale]}
-        </Headline>
-        <Reveal
-          as="p"
-          delay={0.22}
-          y={18}
-          className="mt-6 max-w-2xl text-base leading-8 text-muted sm:text-lg sm:leading-9"
-        >
-          {ui.projectsPage.lede[locale]}
-        </Reveal>
-      </section>
+    <Container title={`${ui.projectsPage.title[locale]} — Bruno Amorim`} description={ui.projectsPage.lede[locale]}>
+      <PageHeader title={ui.projectsPage.title[locale]} lede={ui.projectsPage.lede[locale]} />
 
       <section className="mx-auto w-full max-w-wrap px-6">
-        <Reveal
-          as="h2"
-          y={14}
-          className="border-b border-line pb-5 font-mono text-[11px] uppercase tracking-[0.22em] text-accent"
-        >
-          {ui.sections.ownProducts[locale]}
-        </Reveal>
-        <Reveal as="p" y={14} delay={0.08} className="mt-5 max-w-md text-sm leading-6 text-muted">
-          {ui.sections.ownProductsHint[locale]}
-        </Reveal>
-        <div className="mt-14 space-y-20 sm:space-y-28">
-          {personal.map((project, index) => (
-            <ProjectCard
-              key={project.slug}
-              project={project}
-              index={index}
-              readCaseLabel={ui.sections.readCase[locale]}
-              priority={index === 0}
-            />
-          ))}
+        <SectionTitle hint={ui.sections.ownProductsHint[locale]}>{ui.sections.ownProducts[locale]}</SectionTitle>
+        <div className="mt-8">
+          <WorkList items={personal} />
         </div>
       </section>
 
-      <section className="mx-auto mt-24 w-full max-w-wrap px-6 sm:mt-32">
-        <Reveal
-          as="h2"
-          y={14}
-          className="border-b border-line pb-5 font-mono text-[11px] uppercase tracking-[0.22em] text-accent"
-        >
-          {ui.sections.companyWork[locale]}
-        </Reveal>
-        <Reveal as="p" y={14} delay={0.08} className="mt-5 max-w-md text-sm leading-6 text-muted">
-          {ui.sections.companyWorkHint[locale]}
-        </Reveal>
-        <div className="mt-14 space-y-20 sm:space-y-28">
-          {company.map((project, index) => (
-            <ProjectCard
-              key={project.slug}
-              project={project}
-              index={index}
-              readCaseLabel={ui.sections.readCase[locale]}
-            />
-          ))}
+      <section className="mx-auto w-full max-w-wrap px-6 pt-20 sm:pt-28">
+        <SectionTitle hint={ui.sections.companyWorkHint[locale]}>{ui.sections.companyWork[locale]}</SectionTitle>
+        <div className="mt-8">
+          <WorkList items={company} />
         </div>
       </section>
 
-      {/* Lab */}
-      <section className="mx-auto w-full max-w-wrap px-6 py-24 sm:py-32">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <Headline
-            onScroll
-            className="font-display text-3xl tracking-tight sm:text-5xl"
-          >
-            {ui.sections.lab[locale]}
-          </Headline>
-          <Reveal as="p" y={16} className="max-w-sm text-sm leading-6 text-muted">
-            {ui.sections.labHint[locale]}
-          </Reveal>
-        </div>
-        <Reveal
-          stagger={0.07}
-          className="mt-12 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3"
-        >
+      {/* Lab: repositórios de fim de semana */}
+      <section className="mx-auto w-full max-w-wrap px-6 py-20 sm:py-28">
+        <SectionTitle hint={ui.sections.labHint[locale]}>{ui.sections.lab[locale]}</SectionTitle>
+        <ul className="mt-8 border-t border-line">
           {lab.map((repo) => (
-            <a
-              key={repo.name}
-              href={repo.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group bg-surface p-7 transition-colors hover:bg-surface2"
-            >
-              <p className="flex items-center justify-between font-mono text-sm text-ink">
-                {repo.name}
-                <span className="text-muted transition-colors group-hover:text-accent">↗</span>
-              </p>
-              <p className="mt-3 text-sm leading-6 text-muted">
-                {repo.description[locale]}
-              </p>
-              <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
-                {repo.tags.join(' · ')}
-              </p>
-            </a>
+            <li key={repo.name} className="border-b border-line">
+              <a
+                href={repo.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group -mx-3 grid gap-1 rounded-xl px-3 py-4 transition-colors duration-150 hover:bg-surface2 sm:grid-cols-[14rem_1fr_auto] sm:items-baseline sm:gap-6"
+              >
+                <span className="text-[15px] font-medium">{repo.name}</span>
+                <span className="text-[14px] leading-6 text-muted">
+                  {repo.description[locale]}
+                  <span className="mt-1 block text-[13px] opacity-80">{repo.tags.join(' · ')}</span>
+                </span>
+                <span className="hidden text-muted transition-colors duration-150 group-hover:text-ink sm:block" aria-hidden="true">
+                  ↗
+                </span>
+              </a>
+            </li>
           ))}
-        </Reveal>
+        </ul>
       </section>
     </Container>
   );
 }
 
+function toItem(p: Project, l: 'en' | 'pt'): WorkItem {
+  return {
+    slug: p.slug,
+    title: p.title,
+    tagline: p.tagline[l],
+    icon: p.icon ?? null,
+    plate: p.iconPlate ?? null,
+    meta: p.kind === 'company' ? p.company : p.platforms.join(' · '),
+    year: (p.period[l].match(/\d{4}/) ?? [''])[0]
+  };
+}
+
 export const getStaticProps: GetStaticProps<Props> = async ({ locale }) => {
-  const resolved = pickLocale(locale);
+  const l = pickLocale(locale);
   return {
     props: {
-      personal: projects
-        .filter((p) => p.kind === 'personal')
-        .map((p) => localizeProject(p, resolved)),
-      company: projects
-        .filter((p) => p.kind === 'company')
-        .map((p) => localizeProject(p, resolved))
+      personal: projects.filter((p) => p.kind === 'personal').map((p) => toItem(p, l)),
+      company: projects.filter((p) => p.kind === 'company').map((p) => toItem(p, l))
     }
   };
 };

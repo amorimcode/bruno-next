@@ -18,6 +18,7 @@ export type PhoneApp = {
   icon: string;
   plate?: string;
   tagline?: string;
+  summary?: string;
   company?: string;
   platforms?: string[];
   period?: string;
@@ -37,6 +38,7 @@ export type PhoneLabels = {
   schedule: string;
   search: string;
   about: string;
+  aboutApp: string;
 };
 
 const SCREEN = { w: 402, h: 874 };
@@ -495,6 +497,34 @@ function HomeScreen({
   );
 }
 
+// Vidro líquido do iOS. O desfoque fica só nestes controles pequenos (e só
+// com um app aberto), então custa pouco.
+const GLASS: React.CSSProperties = {
+  background: 'rgba(255,255,255,0.7)',
+  backdropFilter: 'blur(14px) saturate(1.8)',
+  WebkitBackdropFilter: 'blur(14px) saturate(1.8)',
+  boxShadow:
+    '0 0 0 0.5px rgba(0,0,0,0.08), 0 8px 24px -6px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.04)'
+};
+
+function Glyph({ d, size = 22, color = 'currentColor', w = 1.9 }: { d: string; size?: number; color?: string; w?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+const ICONS = {
+  back: 'M15 5l-7 7 7 7',
+  share: 'M12 3v12M8 7l4-4 4 4M6 11v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8',
+  today: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 9h8M8 13h5',
+  games: 'M7 9h10a4 4 0 0 1 0 8l-2-2H9l-2 2a4 4 0 0 1 0-8zM8 13h2M9 12v2M15.5 12.5h.01',
+  apps: 'M5 4h5v5H5zM14 4h5v5h-5zM5 15h5v5H5zM14 15h5v5h-5z',
+  arcade: 'M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z',
+  search: 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM20 20l-4.8-4.8'
+};
+
 function AppPage({ app, labels, onBack }: { app: PhoneApp; labels: PhoneLabels; onBack: () => void }) {
   const strip = useRef<HTMLDivElement>(null);
   // Arrastar com o mouse rola os prints (no toque, a rolagem é nativa).
@@ -504,115 +534,175 @@ function AppPage({ app, labels, onBack }: { app: PhoneApp; labels: PhoneLabels; 
     app.platforms?.length ? [labels.platforms, app.platforms.join(' · ')] : null,
     app.period ? [labels.period, app.period] : null
   ].filter(Boolean) as [string, string][];
+  const endDrag = () => {
+    drag.current = null;
+    if (strip.current) strip.current.style.scrollSnapType = 'x mandatory';
+  };
 
   return (
-    <div className="absolute inset-0 overflow-y-auto overscroll-contain text-black" style={{ paddingTop: 54, paddingBottom: 40 }}>
-      <div className="flex items-center justify-between" style={{ padding: '6px 16px 4px' }}>
-        <button type="button" onClick={onBack} className="flex items-center" style={{ color: BLUE, fontSize: 17, gap: 2 }}>
-          <svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke={BLUE} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M10 2 2 10l8 8" />
-          </svg>
-          {labels.back}
-        </button>
-      </div>
-
-      <div className="flex" style={{ padding: '10px 20px 0', gap: 16 }}>
-        <AppIcon app={app} size={118} radius={27} />
-        <div className="flex min-w-0 flex-col">
-          <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: -0.4, lineHeight: 1.15 }}>{app.title}</div>
-          {app.tagline ? (
-            <div
-              className="overflow-hidden text-[#6e6e73]"
-              style={{ fontSize: 13, lineHeight: 1.3, marginTop: 3, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}
-            >
-              {app.tagline}
+    <div className="absolute inset-0 bg-white text-black">
+      <div className="absolute inset-0 overflow-y-auto overscroll-contain" style={{ paddingTop: 108, paddingBottom: 120, scrollbarWidth: 'none' }}>
+        {/* Cabeçalho do produto */}
+        <div className="flex" style={{ padding: '0 20px', gap: 16 }}>
+          <AppIcon app={app} size={118} radius={27} />
+          <div className="flex min-w-0 flex-col justify-center">
+            <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: -0.5, lineHeight: 1.1 }}>{app.title}</div>
+            {app.tagline ? (
+              <div
+                className="overflow-hidden"
+                style={{ color: '#8a8a8e', fontSize: 14, lineHeight: 1.3, marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}
+              >
+                {app.tagline}
+              </div>
+            ) : null}
+            <div className="flex items-center" style={{ gap: 10, marginTop: 12 }}>
+              {app.caseHref ? (
+                <Link
+                  href={app.caseHref}
+                  className="rounded-full text-white transition-transform duration-150 active:scale-[0.96]"
+                  style={{ background: BLUE, fontSize: 15, fontWeight: 600, padding: '7px 18px' }}
+                >
+                  {labels.readCase}
+                </Link>
+              ) : null}
+              {app.store ? (
+                <a
+                  href={app.store}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full transition-transform duration-150 active:scale-[0.96]"
+                  style={
+                    app.caseHref
+                      ? { background: 'rgba(10,132,255,0.12)', color: BLUE, fontSize: 15, fontWeight: 600, padding: '7px 16px' }
+                      : { background: BLUE, color: '#fff', fontSize: 15, fontWeight: 600, padding: '7px 18px' }
+                  }
+                >
+                  {labels.store}
+                </a>
+              ) : null}
             </div>
-          ) : null}
-          <div className="mt-auto flex items-center" style={{ gap: 10, paddingTop: 10 }}>
-            {app.caseHref ? (
-              <Link
-                href={app.caseHref}
-                className="rounded-full text-white"
-                style={{ background: BLUE, fontSize: 14, fontWeight: 700, padding: '6px 16px' }}
-              >
-                {labels.readCase}
-              </Link>
-            ) : null}
-            {app.store ? (
-              <a
-                href={app.store}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full"
-                style={
-                  app.caseHref
-                    ? { color: BLUE, fontSize: 14, fontWeight: 600 }
-                    : { background: BLUE, color: '#fff', fontSize: 14, fontWeight: 700, padding: '6px 16px' }
-                }
-              >
-                {labels.store} ↗
-              </a>
-            ) : null}
           </div>
         </div>
+
+        {/* Faixa de informações, como na App Store */}
+        {info.length ? (
+          <div className="flex" style={{ margin: '22px 0 0', padding: '12px 0', borderTop: '0.5px solid #e3e3e6', borderBottom: '0.5px solid #e3e3e6' }}>
+            {info.map(([k, v], i) => (
+              <div key={k} className="min-w-0 flex-1 text-center" style={{ borderLeft: i ? '0.5px solid #e3e3e6' : undefined, padding: '0 8px' }}>
+                <div className="truncate" style={{ color: '#8a8a8e', fontSize: 11, fontWeight: 600, letterSpacing: 0.2, textTransform: 'uppercase' }}>
+                  {k}
+                </div>
+                <div className="truncate" style={{ color: '#3c3c43', fontSize: 15, fontWeight: 700, marginTop: 4 }}>
+                  {v}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {app.screens.length ? (
+          <div
+            ref={strip}
+            className="flex overflow-x-auto"
+            style={{ gap: 10, padding: '18px 20px 4px', scrollSnapType: 'x mandatory', scrollPadding: 20, scrollbarWidth: 'none', cursor: 'grab' }}
+            onPointerDown={(e) => {
+              if (e.pointerType !== 'mouse' || !strip.current) return;
+              drag.current = { x: e.clientX, left: strip.current.scrollLeft };
+              strip.current.style.scrollSnapType = 'none';
+            }}
+            onPointerMove={(e) => {
+              if (!drag.current || !strip.current) return;
+              strip.current.scrollLeft = drag.current.left - (e.clientX - drag.current.x) * 1.2;
+            }}
+            onPointerUp={endDrag}
+            onPointerLeave={endDrag}
+          >
+            {app.screens.map((sc) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={sc.src}
+                src={sc.src}
+                alt=""
+                draggable={false}
+                loading="lazy"
+                className="shrink-0 select-none object-cover"
+                style={{ height: 420, aspectRatio: sc.aspect, borderRadius: 22, scrollSnapAlign: 'start', boxShadow: '0 0 0 0.5px rgba(0,0,0,0.1)' }}
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {app.summary ? (
+          <div style={{ padding: '22px 20px 0' }}>
+            <div style={{ fontSize: 20, fontWeight: 700, letterSpacing: -0.3 }}>{labels.aboutApp}</div>
+            <p style={{ fontSize: 15, lineHeight: 1.45, color: '#3c3c43', marginTop: 8 }}>{app.summary}</p>
+          </div>
+        ) : null}
       </div>
 
-      {info.length ? (
-        <div className="flex" style={{ margin: '20px 20px 0', borderTop: '0.5px solid #d2d2d7', borderBottom: '0.5px solid #d2d2d7', padding: '10px 0' }}>
-          {info.map(([k, v], i) => (
-            <div
-              key={k}
-              className="min-w-0 flex-1 text-center"
-              style={{ borderLeft: i ? '0.5px solid #d2d2d7' : undefined, padding: '0 6px' }}
-            >
-              <div className="truncate text-[#8e8e93]" style={{ fontSize: 10, fontWeight: 600, letterSpacing: 0.4, textTransform: 'uppercase' }}>
-                {k}
-              </div>
-              <div className="truncate text-[#3a3a3c]" style={{ fontSize: 13, fontWeight: 700, marginTop: 4 }}>
-                {v}
-              </div>
-            </div>
-          ))}
-        </div>
+      {/* Esmaecimento nas bordas, como o scroll edge effect do iOS */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0"
+        style={{ height: 112, background: 'linear-gradient(180deg, #fff 55%, rgba(255,255,255,0))' }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0"
+        style={{ height: 150, background: 'linear-gradient(0deg, #fff 35%, rgba(255,255,255,0))' }}
+      />
+
+      {/* Botões de vidro flutuantes: voltar e compartilhar */}
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label={labels.back}
+        className="absolute flex items-center justify-center rounded-full transition-transform duration-150 active:scale-[0.96]"
+        style={{ ...GLASS, left: 16, top: 58, width: 44, height: 44, color: '#1c1c1e' }}
+      >
+        <Glyph d={ICONS.back} size={22} w={2.4} />
+      </button>
+      {app.store ? (
+        <a
+          href={app.store}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={labels.store}
+          className="absolute flex items-center justify-center rounded-full transition-transform duration-150 active:scale-[0.96]"
+          style={{ ...GLASS, right: 16, top: 58, width: 44, height: 44, color: '#1c1c1e' }}
+        >
+          <Glyph d={ICONS.share} size={20} w={2} />
+        </a>
       ) : null}
 
-      {app.screens.length ? (
-        <div
-          ref={strip}
-          className="flex overflow-x-auto"
-          style={{ gap: 10, padding: '18px 20px 4px', scrollSnapType: 'x mandatory', scrollPadding: 20, scrollbarWidth: 'none', cursor: 'grab' }}
-          onPointerDown={(e) => {
-            if (e.pointerType !== 'mouse' || !strip.current) return;
-            drag.current = { x: e.clientX, left: strip.current.scrollLeft };
-            strip.current.style.scrollSnapType = 'none';
-          }}
-          onPointerMove={(e) => {
-            if (!drag.current || !strip.current) return;
-            strip.current.scrollLeft = drag.current.left - (e.clientX - drag.current.x) * 1.2;
-          }}
-          onPointerUp={() => {
-            drag.current = null;
-            if (strip.current) strip.current.style.scrollSnapType = 'x mandatory';
-          }}
-          onPointerLeave={() => {
-            drag.current = null;
-            if (strip.current) strip.current.style.scrollSnapType = 'x mandatory';
-          }}
-        >
-          {app.screens.map((s) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={s.src}
-              src={s.src}
-              alt=""
-              draggable={false}
-              loading="lazy"
-              className="shrink-0 select-none object-cover"
-              style={{ height: 420, aspectRatio: s.aspect, borderRadius: 20, scrollSnapAlign: 'start', boxShadow: '0 0 0 0.5px rgba(0,0,0,0.1)' }}
-            />
-          ))}
+      {/* Barra de abas flutuante (App Store), com a busca num círculo à parte */}
+      <div className="pointer-events-none absolute inset-x-0 flex items-center justify-between" style={{ bottom: 30, padding: '0 16px' }}>
+        <div className="flex items-center rounded-full" style={{ ...GLASS, height: 62, padding: '0 6px', gap: 2 }}>
+          {(
+            [
+              ['today', 'Today'],
+              ['games', 'Games'],
+              ['apps', 'Apps'],
+              ['arcade', 'Arcade']
+            ] as const
+          ).map(([k, label]) => {
+            const on = k === 'apps';
+            return (
+              <span
+                key={k}
+                className="flex flex-col items-center justify-center rounded-full"
+                style={{ width: 66, height: 52, gap: 2, color: on ? BLUE : '#1c1c1e', background: on ? 'rgba(0,0,0,0.06)' : 'transparent' }}
+              >
+                <Glyph d={ICONS[k]} size={22} w={on ? 2.2 : 1.8} />
+                <span style={{ fontSize: 10, fontWeight: 600 }}>{label}</span>
+              </span>
+            );
+          })}
         </div>
-      ) : null}
+        <span className="flex items-center justify-center rounded-full" style={{ ...GLASS, width: 62, height: 62, color: '#1c1c1e' }}>
+          <Glyph d={ICONS.search} size={24} w={2} />
+        </span>
+      </div>
     </div>
   );
 }

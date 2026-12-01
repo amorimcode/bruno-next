@@ -27,15 +27,14 @@
 }
 
 ::selection {
-  background-color: var(--accent);
+  background-color: var(--ink);
   color: var(--bg);
 }
 
-/* Sem scroll-behavior: smooth global: ele briga com o ScrollTrigger, que
-   reposiciona a rolagem ao recalcular e virava um "pulo" animado. */
+/* Sem scroll-behavior: smooth global (pulos animados ao recalcular a página).
+   A trava de rolagem do Mac em uso não pode fazer a página pular de lado. */
 html {
   min-width: 360px;
-  /* A trava de rolagem do Mac em uso não pode fazer a página pular de lado. */
   scrollbar-gutter: stable;
 }
 
@@ -43,7 +42,6 @@ body {
   font-feature-settings: 'cv11', 'ss01';
   background-color: var(--bg);
   color: var(--ink);
-  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -52,122 +50,6 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-}
-
-/* Grain — textura de papel sobre tudo, bem sutil */
-.grain::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.skip-nav {
-  @apply absolute px-4 py-3 transition-transform duration-200 transform -translate-y-12 -left-1/4 focus:top-4 focus:translate-y-3 -top-8;
-}
-
-#skip {
-  scroll-margin-top: 1.125rem;
-}
-
-/* Entrada orquestrada da página */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.rise {
-  animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* Troca do esqueleto pela grade de horários */
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.fade-in {
-  animation: fade-in 0.35s ease-out both;
-}
-
-/* Entrada por rolagem (componente Reveal).
-   O estado inicial mora aqui, e não num gsap.set na montagem: assim o bloco já
-   chega escondido no HTML do servidor e ninguém vê o conteúdo aparecer inteiro
-   antes de sumir para animar. O <noscript> do _document devolve tudo à vista. */
-[data-reveal],
-[data-reveal-children] > * {
-  opacity: 0;
-  transform: translate3d(0, var(--reveal-y, 24px), 0);
-}
-
-/* Linha do SplitText. A máscara recebe overflow: clip, e sem esta folga o
-   rabinho do “g” e do “p” fica cortado enquanto a linha sobe. */
-.sline-mask {
-  padding-bottom: 0.12em;
-  margin-bottom: -0.12em;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rise,
-  .fade-in {
-    animation: none;
-  }
-
-  [data-reveal],
-  [data-reveal-children] > * {
-    opacity: 1;
-    transform: none;
-  }
-
-  .animate-pulse {
-    animation: none;
-  }
-  html {
-    scroll-behavior: auto;
-  }
-}
-
-/* Sublinhado editorial que cresce no hover */
-.und {
-  background-image: linear-gradient(currentColor, currentColor);
-  background-size: 0% 1px;
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  transition: background-size 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.und:hover,
-a:hover > .und {
-  background-size: 100% 1px;
-}
-
-/* Cartões da grade de cases: entram de leve ao trocar o filtro */
-@keyframes case-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-.case-in {
-  animation: case-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .case-in {
-    animation: none;
-  }
 }
 
 /* Títulos sem viúva, texto corrido sem órfã */
@@ -180,7 +62,21 @@ p {
   text-wrap: pretty;
 }
 
-/* Entrada do topo da home: uma vez, no carregamento, em cascata */
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.skip-nav {
+  @apply absolute -left-1/4 -top-8 -translate-y-12 transform px-4 py-3 transition-transform duration-200 focus:top-4 focus:translate-y-3;
+}
+
+#skip {
+  scroll-margin-top: 1.125rem;
+}
+
+/* Entrada do topo de cada página: uma vez, no carregamento, em cascata (--d) */
 @keyframes rise {
   from {
     opacity: 0;
@@ -192,15 +88,31 @@ p {
   animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   animation-delay: var(--d, 0s);
 }
-@media (prefers-reduced-motion: reduce) {
-  .rise {
-    animation: none;
+
+/* Troca do esqueleto pela grade de horários */
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
+.fade-in {
+  animation: fade-in 0.35s ease-out both;
+}
 
-/* Páginas internas no mesmo idioma da home, sem reescrever cada uma:
-   títulos em Inter semibold e sem itálico, e os rótulos em mono caixa-alta
-   viram texto normal, pequeno e discreto. */
+/* Sublinhado que aparece no hover (agenda) */
+.und {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.15s ease-out;
+}
+.und:hover,
+a:hover > .und {
+  text-decoration-color: currentColor;
+}
+
+/* Restos do estilo antigo dentro da agenda e da arte dos cases: títulos em
+   Inter semibold sem itálico, rótulos em mono caixa-alta viram texto normal. */
 .font-display {
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -214,4 +126,12 @@ p {
   text-transform: none;
   letter-spacing: 0;
   font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .fade-in,
+  .animate-pulse {
+    animation: none;
+  }
 }

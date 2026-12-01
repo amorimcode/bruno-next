@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { ScrollTrigger } from '../lib/gsap';
 import type { MacStage } from './mac-stage';
 
 /*
@@ -98,14 +97,6 @@ export default function WebMac({
   const syncInert = () => {
     frames.current.forEach((f) => f?.toggleAttribute('inert', !liveRef.current));
   };
-  // A seção entra depois do primeiro render (import dinâmico): os gatilhos de
-  // rolagem do resto da página precisam ser recalculados com a altura final.
-  useEffect(() => {
-    if (mode === 'pending') return;
-    const id = requestAnimationFrame(() => ScrollTrigger.refresh());
-    return () => cancelAnimationFrame(id);
-  }, [mode]);
-
   useEffect(() => {
     ensureLoaded(active);
     syncInert();

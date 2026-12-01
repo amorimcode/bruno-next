@@ -183,7 +183,8 @@ export default function Home({ phoneApps, work }: Props) {
           role: phone.role[locale],
           schedule: phone.schedule[locale],
           search: phone.search[locale],
-          about: phone.about[locale]
+          about: phone.about[locale],
+          aboutApp: phone.aboutApp[locale]
         }}
       />
 
@@ -293,6 +294,7 @@ export const getStaticProps: GetStaticProps<Props> = async ({ locale }) => {
               title: p.title,
               icon: p.icon as string,
               tagline: p.tagline[l],
+              summary: p.summary[l],
               company: p.kind === 'personal' ? ui.home.own[l] : p.company,
               platforms: p.platforms,
               period: p.period[l],

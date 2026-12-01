@@ -2,8 +2,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/router';
 
 import Container from '../components/Container';
-import Headline from '../components/Headline';
-import Reveal from '../components/Reveal';
+import { PageHeader, SectionTitle, TimelineList } from '../components/ui';
 import ui from '../lib/i18n';
 import { pickLocale } from '../lib/types';
 
@@ -14,156 +13,91 @@ export default function About() {
   const about = ui.about;
 
   return (
-    <Container
-      title={`${about.title[locale]} — Bruno Amorim`}
-      description={about.lede[locale]}
-    >
-      <section className="mx-auto w-full max-w-wrap px-6 pb-24 pt-16 sm:pt-24">
-        <div className="grid gap-12 lg:grid-cols-12">
-          {/* Story */}
+    <Container title={`${about.title[locale]} — Bruno Amorim`} description={about.lede[locale]}>
+      <PageHeader title={about.title[locale]} lede={about.lede[locale]} />
+
+      <section className="mx-auto w-full max-w-wrap px-6 pb-20 sm:pb-28">
+        <div className="grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <Headline
-              as="h1"
-              className="font-display text-4xl tracking-tight sm:text-6xl"
-            >
-              {about.title[locale]}
-            </Headline>
-            <Reveal
-              as="p"
-              delay={0.24}
-              y={16}
-              className="mt-5 font-display text-xl italic text-muted sm:text-2xl"
-            >
-              {about.lede[locale]}
-            </Reveal>
-            <Reveal
-              stagger={0.08}
-              delay={0.32}
-              className="mt-10 space-y-6 text-base leading-8 text-ink sm:leading-9"
-            >
+            <div className="max-w-[40rem] space-y-6 text-[16px] leading-8">
               {about.story.map((paragraph, i) => (
                 <p key={i}>{paragraph[locale]}</p>
               ))}
-            </Reveal>
+            </div>
 
-            {/* Experience */}
-            <Reveal
-              as="h2"
-              y={14}
-              className="mt-20 font-mono text-[11px] uppercase tracking-[0.22em] text-accent"
-            >
-              {ui.sections.experience[locale]}
-            </Reveal>
-            <Reveal as="ol" stagger={0.08} className="mt-6">
-              {ui.experience.map((job) => (
-                <li
-                  key={job.company}
-                  className="grid gap-1.5 border-t border-line py-6 last:border-b sm:grid-cols-12 sm:gap-6"
-                >
-                  <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted sm:col-span-4 sm:pt-1">
-                    {job.period[locale]}
-                  </span>
-                  <div className="sm:col-span-8">
-                    <h3 className="font-display text-lg tracking-tight">
-                      {job.company}
-                      <span className="text-muted"> — {job.role[locale]}</span>
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-7 text-muted">
-                      {job.summary[locale]}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </Reveal>
+            <div className="mt-20">
+              <SectionTitle>{ui.sections.experience[locale]}</SectionTitle>
+              <div className="mt-6">
+                <TimelineList
+                  items={ui.experience.map((job) => ({
+                    key: job.company,
+                    period: job.period[locale],
+                    title: (
+                      <>
+                        {job.company} <span className="font-normal text-muted">· {job.role[locale]}</span>
+                      </>
+                    ),
+                    body: job.summary[locale]
+                  }))}
+                />
+              </div>
+            </div>
 
-            {/* Education */}
-            <Reveal
-              as="h2"
-              y={14}
-              className="mt-20 font-mono text-[11px] uppercase tracking-[0.22em] text-accent"
-            >
-              {about.education[locale]}
-            </Reveal>
-            <Reveal as="ul" stagger={0.08} className="mt-6 space-y-6">
-              {about.educationItems.map((item, i) => (
-                <li key={i}>
-                  <h3 className="font-display text-lg tracking-tight">
-                    {item.title[locale]}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-7 text-muted">
-                    {item.detail[locale]}
-                  </p>
-                </li>
-              ))}
-            </Reveal>
+            <div className="mt-20">
+              <SectionTitle>{about.education[locale]}</SectionTitle>
+              <ul className="mt-6 border-t border-line">
+                {about.educationItems.map((item, i) => (
+                  <li key={i} className="border-b border-line py-5">
+                    <h3 className="text-[15px] font-medium">{item.title[locale]}</h3>
+                    <p className="mt-1 text-[14px] leading-6 text-muted">{item.detail[locale]}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
 
-          {/* Sidebar */}
           <aside className="lg:col-span-4 lg:col-start-9">
-            <div className="space-y-10 lg:sticky lg:top-24">
-              <Reveal
-                delay={0.2}
-                className="overflow-hidden rounded-3xl border border-line"
-              >
+            <div className="space-y-12 lg:sticky lg:top-24">
+              <figure>
                 <Image
                   src="/bruno.jpg"
                   alt="Bruno Amorim"
                   width={920}
                   height={920}
                   priority
-                  className="w-full"
+                  className="w-full rounded-[20px] outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
                 />
-                <p className="border-t border-line bg-surface px-5 py-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">
-                  {ui.hero.location[locale]}
-                </p>
-              </Reveal>
+                <figcaption className="mt-3 text-[13px] text-muted">{ui.hero.location[locale]}</figcaption>
+              </figure>
 
               <div>
-                <h2 className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted">
-                  {about.toolbox[locale]}
-                </h2>
-                <Reveal as="dl" stagger={0.07} className="mt-4 space-y-4">
+                <h2 className="text-[15px] font-semibold">{about.toolbox[locale]}</h2>
+                <dl className="mt-3 border-t border-line">
                   {about.toolboxGroups.map((group, i) => (
-                    <div key={i} className="border-t border-line pt-4">
-                      <dt className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
-                        {group.label[locale]}
-                      </dt>
-                      <dd className="mt-1.5 text-sm leading-7 text-muted">
-                        {group.items}
-                      </dd>
+                    <div key={i} className="border-b border-line py-3">
+                      <dt className="text-[13px] text-muted">{group.label[locale]}</dt>
+                      <dd className="mt-0.5 text-[14px] leading-6">{group.items}</dd>
                     </div>
                   ))}
-                </Reveal>
+                </dl>
               </div>
 
               <div>
-                <h2 className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted">
-                  {about.contact[locale]}
-                </h2>
-                <ul className="mt-4 space-y-2.5 text-sm leading-6">
+                <h2 className="text-[15px] font-semibold">{about.contact[locale]}</h2>
+                <ul className="mt-3 space-y-1.5 text-[14px] leading-6">
                   <li>
-                    <a href={`mailto:${EMAIL}`} className="und text-ink">
+                    <a href={`mailto:${EMAIL}`} className="underline decoration-line underline-offset-4 transition-colors duration-150 hover:decoration-ink">
                       {EMAIL}
                     </a>
                   </li>
                   <li>
-                    <a
-                      href="https://www.linkedin.com/in/amorim-bruno/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="und text-ink"
-                    >
-                      linkedin.com/in/amorim-bruno ↗
+                    <a href="https://www.linkedin.com/in/amorim-bruno/" target="_blank" rel="noopener noreferrer" className="text-muted transition-colors duration-150 hover:text-ink">
+                      LinkedIn ↗
                     </a>
                   </li>
                   <li>
-                    <a
-                      href="https://github.com/amorimcode"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="und text-ink"
-                    >
-                      github.com/amorimcode ↗
+                    <a href="https://github.com/amorimcode" target="_blank" rel="noopener noreferrer" className="text-muted transition-colors duration-150 hover:text-ink">
+                      GitHub ↗
                     </a>
                   </li>
                 </ul>
